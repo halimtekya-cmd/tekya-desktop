@@ -1327,12 +1327,471 @@ function chantierLocations() {
   return out;
 }
 
+/* ===== Facturation.gs (tel quel) ===== */
+
+/**
+ * TEKYA – FACTURATION (module intégré au projet principal)
+ * ---------------------------------------------------------------
+ * Fichier à ajouter tel quel dans le projet Apps Script TEKYA, avec facturation.html.
+ * Tous les noms sont préfixés « fx » / FX_ pour ne pas entrer en conflit avec les autres fichiers.
+ * Appels depuis la page : fx_api_open, fx_api_calc, fx_api_saveCfg, fx_api_saveSituation, fx_api_sits, fx_api_getSituation, fx_api_deleteLast.
+ * Lecture seule : _DATA (projets), feuille <CODE> (PROPOSER / REALISER).  Écriture : feuille _FACT3 uniquement.
+ * Mot de passe optionnel : propriété de script FX_PASSWORD (Paramètres du projet > Propriétés du script).
+ */
+
+/* MODÈLE DE CALCUL
+ * LECTURE seule : _DATA (projets), feuille <CODE> (PROPOSER), log de réalisation.
+ * ÉCRITURE uniquement : feuille _FACT3 (réglages + situations).
+ *
+ * MODÈLE (exemple DBS4)
+ *   Valeur projet TTC = nb logements × valeur logement ; HT = TTC ÷ (1 + TVA).
+ *   Phases : Pose 70 %, Vitrage 15 %, Réglage 10 %, Réception 5 % (modifiables, somme = 100).
+ *   POSE : certains éléments ont une part FIXE (ex. F1 = 30 % de la valeur du projet).
+ *          Le reste de la Pose (70 − 30 = 40 %) est réparti entre les autres éléments
+ *          proportionnellement à (prix de référence × quantité PROPOSER).
+ *   Poids d'un élément = part de Pose ÷ % Pose  → valeur de l'élément = poids × valeur projet.
+ *   Prix complet de la pièce = valeur de l'élément ÷ quantité. Chaque élément est découpé
+ *   selon les mêmes % de phases.
+ *   BASE (poids, prix) : totaux du tableau PROPOSER.   FACTURATION : tableau REALISER de la feuille du projet.
+ *   Montant d'une case (bloc × élément) = Σ phases cochées de (quantité REALISER × prix pièce × % phase).
+ *   Pour chaque bloc et chaque phase on peut exclure des éléments (grille éléments × phases).
+ *   RÈGLE DE SOUSTRACTION : pour chaque ligne de la facture, « situation actuelle » = CUMUL − PRÉCÉDENT,
+ *   ligne par ligne (production, travaux supplémentaires, HT, TVA, TTC, retenue …).
+ *   Cumul HT = production cumulée + travaux supplémentaires cumulés ; TVA cumul = HT cumul × TVA ; TTC cumul = HT cumul + TVA cumul.
+ *   Retenue de garantie = % × cumul TTC.
+ *   Net = TTC de la situation − retenue de la situation − autres retenues (+ retenue récupérée).
+ *   Éléments D/G d'un même modèle = un seul élément (F3D + F3G → F3).
+ *
+ */
+
+var FX_CFG = {
+  SS_ID: '1j0zC4q4pmHOryAwzA-nuqFOU80WpNKFQ7t4qdjNr4L0',
+  DATA_SHEET: '_DATA',
+  STORE_SHEET: '_FACT3',
+  CHUNK: 40000,
+  PRIX_LOGEMENT: 130000, TVA: 9, RETENUE: 5,
+  PH: ['Pose', 'Vitrage', 'Réglage', 'Réception'],
+  PH_DEFAULT: [70, 15, 10, 5],
+  FIXED_DEFAULT: { F1: 30 },                                   // part de Pose fixe par défaut (% de la valeur du projet)
+  EX: ['avance', 'assurance', 'restauration', 'penalite', 'penaliteSec', 'magasin'],
+  TOL: 0.01,
+  DESIG: {
+    F1: 'FENÊTRE EN PVC À DEUX VANTAUX AVEC VOLETS OUVRANT', F2: 'IMPOSTE OUVRANT A SOUFFLET',
+    F3: 'FENÊTRE EN PVC À UN SEUL VENTAIL AVEC VOLETS OUVRANT',
+    F4: "FENÊTRE POUR CAGE D'ESCALIER VERTICALE", F5: "FENÊTRE POUR CAGE D'ESCALIER HORIZONTALE", F6: 'FENÊTRE POUR ACCEE BLOC VERTICALE',
+    P1: 'PORTE À UN SEUL VENTAIL EN PVC AVEC VOLETS OUVRANT', P2: 'PORTE EN PVC À DEUX VANTAUX AVEC VOLETS OUVRANT',
+    P3: 'PORTE À UN SEUL VENTAIL EN PVC AVEC VOLETS OUVRANT'
+  }
+};
+
+/* ---------- Mot de passe (optionnel) : propriété de script FX_PASSWORD ---------- */
+function fx_guard_(pw) {
+  var p = PropertiesService.getScriptProperties().getProperty('FX_PASSWORD');
+  if (p && String(pw || '') !== p) throw new Error('Mot de passe incorrect');
+}
+
+/* ---------- Utilitaires ---------- */
+function fx_ss_() { return FX_CFG.SS_ID ? SpreadsheetApp.openById(FX_CFG.SS_ID) : SpreadsheetApp.getActiveSpreadsheet(); }
+function fx_num_(x) {
+  if (typeof x === 'number') return isFinite(x) ? x : 0;
+  var n = parseFloat(String(x == null ? '' : x).replace(/[\s ]/g, '').replace(',', '.'));
+  return isFinite(n) ? n : 0;
+}
+function fx_blank_(x) { return x === '' || x == null; }
+function fx_round_(x, d) { var f = Math.pow(10, d == null ? 2 : d); return Math.round((x + (x >= 0 ? 1e-9 : -1e-9)) * f) / f; }
+function fx_zeros_(n) { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; }
+function fx_today_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+
+/* ---------- Lecture d'un projet dans _DATA ---------- */
+function fx_readProject_(code) {
+  var v = db_().getDataRange().getValues();
+  for (var r = 1; r < v.length; r++) {
+    if (String(v[r][1]) !== String(code)) continue;
+    var s = '';
+    for (var c = 6; c < v[r].length; c++) if (v[r][c] !== '' && v[r][c] != null) s += String(v[r][c]);
+    if (s.charAt(0) === 'J') s = s.substring(1);
+    return { id: String(v[r][0]), code: String(v[r][1]), name: String(v[r][2]), data: JSON.parse(s) };
+  }
+  throw new Error('Projet introuvable : ' + code);
+}
+
+/* PROPOSER : calculé depuis les données du projet (mêmes valeurs que le tableau PROPOSER de l'ancienne feuille : bTot_ de Code.gs) */
+function fx_readProposer_(code, d) {
+  var rows = [];
+  d.blocs.forEach(function (b, bi) {
+    rows.push({ n: bi + 1, q: d.items.map(function (_, i) { return fx_num_(bTot_(d, b, i, bi)); }) });
+  });
+  return { rows: rows, source: 'données du projet', warn: [] };
+}
+
+/* REALISER : somme du journal de réalisation (mêmes valeurs que le tableau REALISER de l'ancienne feuille) */
+function fx_readRealiser_(code, d, nb) {
+  var m = realMatrix_(d), rows = [], b;
+  for (b = 0; b < nb; b++) rows.push((m[b] || []).map(fx_num_));
+  return { rows: rows, source: 'données du projet' };
+}
+
+/* ---------- Stockage _FACT3 ---------- */
+function fx_storeSheet_() { return new Table_('fact'); }   // stockage JSON (voir Store.gs)
+function fx_storeRead_() {
+  var sh = fx_storeSheet_(), v = sh.getDataRange().getValues(), out = [];
+  for (var r = 1; r < v.length; r++) {
+    if (!v[r][0]) continue;
+    var s = '';
+    for (var c = 5; c < v[r].length; c++) if (v[r][c] !== '' && v[r][c] != null) s += String(v[r][c]);
+    if (s.charAt(0) === 'J') s = s.substring(1);
+    var obj = null; try { obj = s ? JSON.parse(s) : null; } catch (e) { obj = null; }
+    out.push({ row: r + 1, id: String(v[r][0]), pid: String(v[r][1]), kind: v[r][2], n: fx_num_(v[r][3]), ts: v[r][4], obj: obj });
+  }
+  return { sh: sh, rows: out };
+}
+function fx_storeWrite_(sh, rowNum, meta, obj) {
+  sh.putRow(rowNum, meta.concat(['J' + JSON.stringify(obj)]));
+}
+function fx_withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/* ---------- Groupes D/G : F3D + F3G = un seul élément « F3 » ---------- */
+function fx_groups_(items) {
+  var map = {}, order = [];
+  items.forEach(function (it, i) {
+    var k = String(it).replace(/(\d)[DG]$/i, '$1');
+    if (!map[k]) { map[k] = { key: k, idx: [] }; order.push(map[k]); }
+    map[k].idx.push(i);
+  });
+  order.forEach(function (g) { if (g.idx.length < 2) g.key = items[g.idx[0]]; });
+  return order;
+}
+function fx_shortName_(P, key) {
+  var pre = String(P.code).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return String(key).replace(new RegExp('^' + pre + '-'), '');
+}
+
+/* ---------- Réglages ---------- */
+function fx_normCfg_(P, c) {
+  c = c || {};
+  var G = fx_groups_(P.data.items), pcs = Array.isArray(c.pct) ? c.pct : [];
+  var out = {
+    nb: fx_num_(c.nb), prix: fx_blank_(c.prix) ? FX_CFG.PRIX_LOGEMENT : fx_num_(c.prix), tva: fx_blank_(c.tva) ? FX_CFG.TVA : fx_num_(c.tva),
+    ret: fx_blank_(c.ret) ? FX_CFG.RETENUE : fx_num_(c.ret),
+    pct: [0, 1, 2, 3].map(function (k) { return fx_blank_(pcs[k]) ? FX_CFG.PH_DEFAULT[k] : fx_num_(pcs[k]); }),
+    titre: fx_blank_(c.titre) ? 'SOUS TRAITANT ( POSE FENETRE/PORTE EN PVC)' : String(c.titre),
+    emetteur: String(c.emetteur || ''), client: String(c.client || ''), ref: {}, fixed: {}
+  };
+  out.logItem = c.logItem == null ? 'F2' : String(c.logItem);     // élément de référence pour le nombre de logements
+  out.logDiv = fx_num_(c.logDiv) > 0 ? fx_num_(c.logDiv) : 2;           // nombre de ces éléments par logement
+  out.logs = {};
+  if (c.logs) Object.keys(c.logs).forEach(function (k) { var x = fx_num_(c.logs[k]); if (x > 0) out.logs[k] = x; });
+  G.forEach(function (g) {
+    var r = (c.ref || {})[g.key];
+    out.ref[g.key] = fx_blank_(r) ? '' : fx_num_(r);
+    var f;
+    if (c.fixed) f = c.fixed[g.key]; else f = FX_CFG.FIXED_DEFAULT[fx_shortName_(P, g.key)];
+    out.fixed[g.key] = fx_blank_(f) ? '' : fx_num_(f);
+  });
+  return out;
+}
+function fx_storedCfg_(P) {
+  var found = null;
+  fx_storeRead_().rows.forEach(function (x) { if (x.kind === 'cfg' && x.pid === P.id && x.obj) found = x.obj; });
+  return found;
+}
+function fx_lastSit_(P) {
+  var best = null;
+  fx_storeRead_().rows.forEach(function (x) {
+    if (x.kind === 'sit' && x.pid === P.id && x.obj && (!best || x.n > best.n)) best = x;
+  });
+  return best;
+}
+
+/* ---------- État d'une situation (phases cochées par bloc) ---------- */
+function fx_stNorm_(st, nb, n, prev) {
+  var po = prev && prev.st ? prev.st : null, blocks = [], b, k, i;
+  for (b = 0; b < nb; b++) {
+    var x = (st && st.blocks && st.blocks[b]) || (!st && po && po.blocks && po.blocks[b]) || {};
+    var off = [];
+    for (k = 0; k < 4; k++) {
+      var row = [];
+      for (i = 0; i < n; i++) row.push(x.off && x.off[k] && Number(x.off[k][i]) ? 1 : 0);
+      off.push(row);
+    }
+    blocks.push({ ph: [0, 1, 2, 3].map(function (kk) { return x.ph && Number(x.ph[kk]) ? 1 : 0; }), off: off });
+  }
+  var ex = {};
+  FX_CFG.EX.forEach(function (k2) { ex[k2] = fx_num_(st && st.ex ? st.ex[k2] : 0); });
+  return { date: (st && /^\d{4}-\d{2}-\d{2}$/.test(String(st.date || ''))) ? st.date : fx_today_(),
+           blocks: blocks, supp: fx_num_(st ? st.supp : 0), ex: ex, recover: st && Number(st.recover) ? 1 : 0 };
+}
+
+/* ---------- COEUR DU CALCUL ---------- */
+function fx_compute_(P, cfg, st, prev) {
+  var d = P.data, items = d.items || [], n = items.length, i, b, k;
+  var pr = fx_readProposer_(P.code, d), nb = pr.rows.length, warn = pr.warn.slice(), errors = [];
+  var G = fx_groups_(items), gi = [];
+  G.forEach(function (g, kk) { g.idx.forEach(function (ii) { gi[ii] = kk; }); });
+
+  var prop = [], rr = fx_readRealiser_(P.code, d, nb), real = rr.rows;
+  for (b = 0; b < nb; b++) prop.push(pr.rows[b].q);
+  if (rr.warn) warn = warn.concat(rr.warn);
+  var qtot = fx_zeros_(n);
+  for (b = 0; b < nb; b++) for (i = 0; i < n; i++) qtot[i] += prop[b][i];
+
+  /* valeur du projet */
+  var vTTC = cfg.nb * cfg.prix, vHT = vTTC / (1 + cfg.tva / 100);
+  var pose = cfg.pct[0], phSum = cfg.pct[0] + cfg.pct[1] + cfg.pct[2] + cfg.pct[3];
+  if (!(vTTC > 0)) errors.push('Renseignez le nombre de logements et la valeur du logement.');
+  if (Math.abs(phSum - 100) > 0.001) errors.push('Phases : somme ' + fx_round_(phSum, 2) + ' au lieu de 100');
+  if (!(pose > 0)) errors.push('Le % de Pose doit être supérieur à 0.');
+
+  /* poids des éléments : parts fixes + reste réparti selon (prix de référence × quantité) */
+  var gQ = [], gRef = [], gVal = [], gFix = [], sumFix = 0, sumVal = 0, nFree = 0;
+  G.forEach(function (g, kk) {
+    var q = 0; g.idx.forEach(function (ii) { q += qtot[ii]; });
+    var r = cfg.ref[g.key], f = cfg.fixed[g.key];
+    gQ.push(q); gRef.push(r === '' ? 0 : r); gFix.push(f === '' ? 0 : f);
+    if (q > 0 && gFix[kk] > 0) sumFix += gFix[kk];
+    else if (q > 0) { nFree++; if (gRef[kk] > 0) sumVal += gRef[kk] * q; else errors.push('Prix de référence manquant : ' + fx_shortName_(P, g.key)); }
+    g.idx.forEach(function (ii) {
+      if (String(d.dims[ii]).toUpperCase() !== String(d.dims[g.idx[0]]).toUpperCase())
+        warn.push(g.key + ' : dimensions différentes entre ' + items[g.idx[0]] + ' (' + d.dims[g.idx[0]] + ') et ' + items[ii] + ' (' + d.dims[ii] + ')');
+    });
+    gVal.push(gRef[kk] * q);
+  });
+  var restPose = pose - sumFix;
+  if (restPose < -0.001) errors.push('Parts fixes (' + fx_round_(sumFix, 4) + ' %) supérieures à la Pose (' + fx_round_(pose, 2) + ' %).');
+  if (nFree > 0 && sumVal <= 0 && restPose > 0.001) errors.push('Aucun prix de référence pour répartir la Pose restante.');
+  if (nFree === 0 && Math.abs(restPose) > 0.001) errors.push('Pose non répartie : ' + fx_round_(restPose, 4) + ' % sans élément libre. Ajustez la part fixe.');
+
+  var gPart = [], gW = [], gPriceHT = [], gValHT = [], totW = 0;
+  G.forEach(function (g, kk) {
+    var q = gQ[kk], part = 0;
+    if (q > 0) part = gFix[kk] > 0 ? gFix[kk] : (sumVal > 0 ? Math.max(restPose, 0) * gRef[kk] * q / sumVal : 0);
+    var w = pose > 0 ? part / pose : 0;
+    gPart.push(part); gW.push(w); totW += w;
+    gValHT.push(w * vHT); gPriceHT.push(q > 0 ? w * vHT / q : 0);
+  });
+  if (!errors.length && Math.abs(totW - 1) > 0.00001) errors.push('Les poids ne totalisent pas 100 % (' + fx_round_(totW * 100, 4) + ' %).');
+
+  /* montants par case et par phase */
+  /* nombre de logements d'un bloc = quantité PROPOSER de l'élément de référence ÷ diviseur (saisie manuelle prioritaire) */
+  var refIdx = -1;
+  if (cfg.logItem) {
+    items.forEach(function (it, ii) { if (refIdx < 0 && fx_shortName_(P, it) === cfg.logItem) refIdx = ii; });
+    if (refIdx < 0) warn.push('Élément de référence des logements introuvable : ' + cfg.logItem);
+  }
+  var amtK = [], blocks = [], cum = 0;
+  for (b = 0; b < nb; b++) {
+    var blk = st.blocks[b], rowK = [], bsum = 0, has = false;
+    for (i = 0; i < n; i++) {
+      var cellK = [0, 0, 0, 0], price = gPriceHT[gi[i]];
+      if (prop[b][i] > 0 || real[b][i] > 0) has = true;
+      for (k = 0; k < 4; k++) {
+        if (!blk.ph[k] || (blk.off[k] && blk.off[k][i])) continue;
+        var q = real[b][i];
+        cellK[k] = fx_round_(q * price * cfg.pct[k] / 100, 2);
+        bsum += cellK[k];
+      }
+      if (real[b][i] > prop[b][i] + 1e-9) warn.push('Bloc ' + pr.rows[b].n + ' · ' + fx_shortName_(P, items[i]) + ' : réalisé (' + real[b][i] + ') supérieur au proposé (' + prop[b][i] + ').');
+      rowK.push(cellK);
+    }
+    var chk = 0; for (k = 0; k < 4; k++) if (blk.ph[k]) chk += cfg.pct[k];
+    cum += bsum;
+    amtK.push(rowK);
+    var lgA = refIdx >= 0 ? fx_round_(prop[b][refIdx] / cfg.logDiv, 2) : 0;
+    blocks.push({ n: pr.rows[b].n, ph: blk.ph, off: blk.off, real: real[b], prop: prop[b], has: has, pct: fx_round_(chk, 4), amt: fx_round_(bsum, 2),
+                   logs: cfg.logs[String(pr.rows[b].n)] || lgA, logsAuto: lgA });
+  }
+  cum = fx_round_(cum, 2);
+
+  /* lignes de facture : par élément et par phase, variation depuis la situation précédente
+     (cellule par cellule : cumul − précédent)
+     + det (récap par élément, pour le rapport / la facture REAL) + ops (archive : bloc × élément × phase) */
+  var lines = [], det = [], opSort = [];
+  for (i = 0; i < n; i++) {
+    var pr2 = gPriceHT[gi[i]], sh = fx_shortName_(P, items[i]), dq = {}, dph = [], damt = 0, dbl = [];
+    for (k = 0; k < 4; k++) {
+      var sumD = 0, bl = [];
+      for (b = 0; b < nb; b++) {
+        var pa = (prev && prev.amtK && prev.amtK[b] && prev.amtK[b][i] && prev.amtK[b][i][k]) || 0;
+        var dd = fx_round_(amtK[b][i][k] - pa, 2);
+        if (Math.abs(dd) < 0.005) continue;
+        sumD += dd; bl.push(pr.rows[b].n);
+        if (pr2 > 0 && cfg.pct[k] > 0) {
+          var qq = fx_round_(dd * 100 / (pr2 * cfg.pct[k]), 2), bn = pr.rows[b].n;
+          if (dq[bn] == null) dbl.push(bn);
+          if (dq[bn] == null || qq > dq[bn]) dq[bn] = qq;
+          opSort.push({ b: b, i: i, k: k, o: { b: bn, c: String(items[i]), p: FX_CFG.PH[k], q: qq, a: dd } });
+        }
+      }
+      if (!bl.length || !(pr2 > 0)) continue;
+      lines.push({ code: String(items[i]), desig: FX_CFG.DESIG[String(sh).replace(/[DG]$/, '')] || sh, dim: d.dims[i], phase: FX_CFG.PH[k], blocs: bl.join(', '), blArr: bl,
+                   qty: fx_round_(sumD * 100 / (pr2 * cfg.pct[k]), 2), pct: cfg.pct[k], price: fx_round_(pr2, 4), amt: fx_round_(sumD, 2) });
+      dph.push(FX_CFG.PH[k]); damt += sumD;
+    }
+    if (dph.length) {
+      dbl.sort(function (x, y) { return x - y; });
+      det.push({ code: String(items[i]), desig: FX_CFG.DESIG[String(sh).replace(/[DG]$/, '')] || sh, dim: d.dims[i], ph: dph,
+                 bq: dbl.map(function (bn) { return { n: bn, q: dq[bn] }; }), amt: fx_round_(damt, 2) });
+    }
+  }
+  opSort.sort(function (x, y) { return (x.b - y.b) || (x.i - y.i) || (x.k - y.k); });
+  var ops = opSort.map(function (x) { return x.o; });
+
+  /* totaux : CHAQUE LIGNE = CUMUL − PRÉCÉDENT (ligne par ligne)
+     production, travaux supplémentaires, HT, TVA, TTC et retenue : le cumul est calculé directement,
+     le précédent est celui de la situation précédente, et « situation actuelle » = cumul − précédent. */
+  var prevCum = prev ? fx_num_(prev.cum) : 0, act = fx_round_(cum - prevCum, 2);
+  /* Travaux supplémentaires / ajustement : montant propre à CETTE situation, NON reporté à la suivante.
+     cumul = valeur saisie ; situation actuelle = cumul − précédent (devient négative automatiquement quand on laisse 0 après un ajustement). */
+  var prevSupp = prev ? fx_num_(prev.suppCum) : 0, suppCum = fx_round_(st.supp, 2), suppAct = fx_round_(suppCum - prevSupp, 2);
+  var baseCum = fx_round_(cum + suppCum, 2), basePrev = fx_round_(prevCum + prevSupp, 2);
+  var tvaCum = fx_round_(baseCum * cfg.tva / 100, 2);
+  var tvaPrev = (prev && prev.tvaCum != null) ? fx_num_(prev.tvaCum) : fx_round_(basePrev * cfg.tva / 100, 2);
+  var ttcCum = fx_round_(baseCum + tvaCum, 2);
+  var ttcPrev = (prev && prev.ttcCum != null) ? fx_num_(prev.ttcCum) : fx_round_(basePrev + tvaPrev, 2);
+  var base = fx_round_(baseCum - basePrev, 2), tva = fx_round_(tvaCum - tvaPrev, 2), ttc = fx_round_(ttcCum - ttcPrev, 2);
+  var retCum = fx_round_(ttcCum * cfg.ret / 100, 2), retPrev = prev ? fx_num_(prev.retCum) : 0, retAct = fx_round_(retCum - retPrev, 2);
+  var exCum = {}, exPrev = {}, exAct = {}, exSum = 0;
+  FX_CFG.EX.forEach(function (x) {
+    exPrev[x] = prev && prev.exCum ? fx_num_(prev.exCum[x]) : 0;
+    exAct[x] = fx_round_(st.ex[x], 2); exCum[x] = fx_round_(exPrev[x] + exAct[x], 2); exSum += exAct[x];
+  });
+  var net = fx_round_(ttc - retAct - exSum + (st.recover ? retCum : 0), 2);
+  if (act < 0) warn.push('Situation négative (' + act + ') : le cumul est inférieur au précédent.');
+  var totals = { cum: cum, prevCum: prevCum, act: act, suppCum: suppCum, suppAct: suppAct,
+                 baseCum: baseCum, basePrev: basePrev, base: base,
+                 tvaPct: cfg.tva, tvaCum: tvaCum, tvaPrev: tvaPrev, tva: tva,
+                 ttcCum: ttcCum, ttcPrev: ttcPrev, ttc: ttc,
+                 retPct: cfg.ret, retCum: retCum, retPrev: retPrev, retAct: retAct, exCum: exCum, exPrev: exPrev, exAct: exAct, net: net, recover: st.recover };
+  /* tableau d'avancement par bloc (précédent / mensuel / cumulé) */
+  var prixHT = cfg.prix / (1 + cfg.tva / 100), bls = [];
+  blocks.forEach(function (bk, bb) {
+    var pv = 0;
+    if (prev && prev.amtK && prev.amtK[bb]) prev.amtK[bb].forEach(function (r) { (r || []).forEach(function (x) { pv += fx_num_(x); }); });
+    pv = fx_round_(pv, 2);
+    if (bk.amt > 0 || pv > 0) bls.push({ n: bk.n, logs: bk.logs, cum: bk.amt, prev: pv });
+  });
+  var nextN = prev ? prev.n + 1 : 1;
+  var inv = { code: P.code, name: P.name, n: nextN, date: st.date, titre: cfg.titre, emetteur: cfg.emetteur, client: cfg.client, lines: lines, t: totals,
+              valHT: fx_round_(vHT, 2), valTTC: fx_round_(vTTC, 2),
+              det: det, ops: ops, bls: bls, nb: cfg.nb, prixHT: fx_round_(prixHT, 4) };
+
+  var groups = G.map(function (g, kk) {
+    var vh = gValHT[kk];
+    return { key: g.key, short: fx_shortName_(P, g.key), members: g.idx.map(function (ii) { return fx_shortName_(P, items[ii]); }), dim: d.dims[g.idx[0]],
+             qtot: gQ[kk], ref: cfg.ref[g.key], fixed: cfg.fixed[g.key], part: fx_round_(gPart[kk], 4), w: fx_round_(gW[kk] * 100, 4),
+             priceHT: fx_round_(gPriceHT[kk], 4), priceTTC: fx_round_(gPriceHT[kk] * (1 + cfg.tva / 100), 4), valHT: fx_round_(vh, 2),
+             ph: [0, 1, 2, 3].map(function (q2) { return fx_round_(vh * cfg.pct[q2] / 100, 2); }) };
+  });
+  return { code: P.code, name: P.name, source: pr.source, srcReal: rr.source, items: items.map(function (it, ii) { return { short: fx_shortName_(P, it), dim: d.dims[ii] }; }), cfg: cfg, st: st, warnings: warn, errors: errors,
+           value: { ttc: fx_round_(vTTC, 2), ht: fx_round_(vHT, 2), sumHT: fx_round_(gValHT.reduce(function (a, x) { return a + x; }, 0), 2), restPose: fx_round_(restPose, 4) },
+           groups: groups, blocks: blocks, totals: totals, inv: inv, nextN: nextN, prevN: prev ? prev.n : 0, amtK: amtK, cum: cum };
+}
+
+/* ---------- API appelée par Index.html ---------- */
+
+function fx_sitList_(P) {
+  var out = [];
+  fx_storeRead_().rows.forEach(function (x) {
+    if (x.kind === 'sit' && x.pid === P.id && x.obj) out.push({ id: x.id, n: x.n, date: x.obj.date, act: x.obj.act, net: x.obj.net });
+  });
+  out.sort(function (a, b) { return a.n - b.n; });
+  return out;
+}
+function fx_api_open(pw, code) {
+  fx_guard_(pw);
+  var P = fx_readProject_(code);
+  return { cfg: fx_normCfg_(P, fx_storedCfg_(P)), sits: fx_sitList_(P) };
+}
+function fx_api_sits(pw, code) { fx_guard_(pw); return fx_sitList_(fx_readProject_(code)); }
+
+function fx_api_calc(pw, code, cfgIn, stIn) {
+  fx_guard_(pw);
+  var P = fx_readProject_(code), cfg = fx_normCfg_(P, cfgIn), last = fx_lastSit_(P), prev = last ? last.obj : null;
+  return fx_compute_(P, cfg, fx_stNorm_(stIn, P.data.blocs.length, P.data.items.length, prev), prev);
+}
+
+function fx_cfgPut_(P, cfg) {
+  var S = fx_storeRead_(), found = null;
+  S.rows.forEach(function (x) { if (x.kind === 'cfg' && x.pid === P.id) found = x; });
+  var rowNum = found ? found.row : Math.max(2, S.sh.getLastRow() + 1);
+  fx_storeWrite_(S.sh, rowNum, [found ? found.id : Utilities.getUuid(), P.id, 'cfg', '', Date.now()], cfg);
+}
+function fx_api_saveCfg(pw, code, cfgIn) {
+  fx_guard_(pw);
+  return fx_withLock_(function () {
+    var P = fx_readProject_(code), cfg = fx_normCfg_(P, cfgIn);
+    fx_cfgPut_(P, cfg);
+    return cfg;
+  });
+}
+
+function fx_api_saveSituation(pw, code, cfgIn, stIn) {
+  fx_guard_(pw);
+  return fx_withLock_(function () {
+    var P = fx_readProject_(code), cfg = fx_normCfg_(P, cfgIn), last = fx_lastSit_(P), prev = last ? last.obj : null;
+    var st = fx_stNorm_(stIn, P.data.blocs.length, P.data.items.length, prev), v = fx_compute_(P, cfg, st, prev);
+    if (v.errors.length) throw new Error(v.errors.join(' | '));
+    var t = v.totals;
+    var rec = { n: v.nextN, ts: Date.now(), date: st.date, st: st, amtK: v.amtK, cum: t.cum, suppCum: t.suppCum, baseCum: t.baseCum, tvaCum: t.tvaCum, ttcCum: t.ttcCum,
+                retCum: t.retCum, exCum: t.exCum, act: t.act, net: t.net, inv: v.inv };
+    var S = fx_storeRead_();
+    fx_storeWrite_(S.sh, Math.max(2, S.sh.getLastRow() + 1), [Utilities.getUuid(), P.id, 'sit', rec.n, rec.ts], rec);
+    fx_cfgPut_(P, cfg);
+    return { n: rec.n };
+  });
+}
+
+function fx_api_getSituation(pw, code, id) {
+  fx_guard_(pw);
+  var P = fx_readProject_(code), res = null;
+  fx_storeRead_().rows.forEach(function (x) { if (x.kind === 'sit' && x.pid === P.id && x.id === String(id) && x.obj) res = x.obj.inv; });
+  if (!res) throw new Error('Situation introuvable');
+  return res;
+}
+function fx_api_deleteLast(pw, code) {
+  fx_guard_(pw);
+  return fx_withLock_(function () {
+    var P = fx_readProject_(code), last = fx_lastSit_(P);
+    if (!last) throw new Error('Aucune situation');
+    fx_storeSheet_().deleteRow(last.row);
+    return last.n;
+  });
+}
+function fx_api_reportAll(pw) {
+  fx_guard_(pw);
+  var cfgBy = {};
+  fx_storeRead_().rows.forEach(function (x) { if (x.kind === 'cfg' && x.obj) cfgBy[x.pid] = x.obj; });
+  var v = db_().getDataRange().getValues(), out = [];
+  for (var r = 1; r < v.length; r++) {
+    var code = String(v[r][1] || '');
+    if (!code) continue;
+    try {
+      var P = fx_readProject_(code), c = cfgBy[P.id];
+      if (!c || !(fx_num_(c.nb) > 0)) continue;
+      var cfg = fx_normCfg_(P, c);
+      var V = fx_compute_(P, cfg, fx_stNorm_(null, P.data.blocs.length, P.data.items.length, null), null);
+      out.push({ code: V.code, name: V.name, cfg: { nb: cfg.nb, prix: cfg.prix, tva: cfg.tva, pct: cfg.pct },
+                 value: V.value, groups: V.groups, errors: V.errors });
+    } catch (e) {}
+  }
+  return out;
+}
+
+/* ===== adaptations locales de la facturation ===== */
+fx_guard_=function(){};   // pas de mot de passe dans l'application de bureau
+fx_today_=function(){ return new Date().toLocaleDateString('sv'); };
+
 storeLoad_=function(){ return {file:null,o:JSON.parse(JSON.stringify(read()))}; };
 Table_.prototype.save_=function(){ write(this.S.o); };
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const noYet=()=>{throw new Error('هذه الوظيفة تأتي في الدفعة 3')};
 const API={apiList,apiSave,apiDelete,apiAddReal,apiDelReal,apiSetRealItem,apiSetRealBloc,apiAddTransfer,apiDelTransfer,apiAddIncrease,apiDelIncrease,chantierLocations,
  apiListOrders:()=>[], apiCreateOrder:noYet, apiDeleteOrder:noYet,
+ fx_api_open,fx_api_sits,fx_api_calc,fx_api_saveCfg,fx_api_saveSituation,fx_api_getSituation,fx_api_deleteLast,fx_api_reportAll,
  apiGetPause:()=>{try{return localStorage.getItem(PKEY)==='1'}catch(e){return false}},
  apiSetPause:f=>{localStorage.setItem(PKEY,f?'1':'0');return {ok:true,paused:!!f}},
  apiPrintPdf:d=>{const h='<!doctype html><meta charset="utf-8"><title>'+esc(d.fileName||d.title)+'</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial}table{border-collapse:collapse;margin:auto}td{border:1px solid #000;padding:3px 6px;text-align:center;font-size:'+(d.rows[0].length<=12?'13px':'9px')+'}</style><h3>'+esc(d.title)+'</h3><table>'+d.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table><script>onload=()=>print()<\/script>';
