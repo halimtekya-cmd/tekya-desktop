@@ -7,6 +7,7 @@
   const X = window.tekyaX || null;
   const N = X ? X.N : null;
   const PH = ['Pose', 'Vitrage', 'Réglage', 'Réception'];
+  const PHT = ['Montaj', 'Cam', 'Ayar', 'Teslim'];
   const EXL = {avance: 'Avance (remboursement)', assurance: 'Assurance', restauration: 'Restauration', penalite: 'Pénalité de retard', penaliteSec: 'Pénalité sécurité', magasin: 'Magasin'};
   const EXK = Object.keys(EXL);
 
@@ -131,6 +132,7 @@
       <div style="grid-column:1/-1"><label>Titre</label><input data-c="titre" value="${esc(c.titre)}" style="width:100%"></div>
       <div><label>Émetteur (sous-traitant)</label><textarea data-c="emetteur">${esc(c.emetteur)}</textarea></div>
       <div><label>Client</label><textarea data-c="client">${esc(c.client)}</textarea></div>
+      <div><label>Signature (Le Sous-traitant)</label><textarea data-c="sig">${esc(c.sig == null ? '' : c.sig)}</textarea></div>
     </div>
     <div class="info"><span>Valeur TTC : <b class="ok">${money(v.value.ttc)}</b></span><span>Valeur HT : <b>${money(v.value.ht)}</b></span>
       <span>Somme des éléments HT : <b>${money(v.value.sumHT)}</b></span><span>Pose restante à répartir : <b>${fmt(v.value.restPose, 4)} %</b></span>
@@ -185,77 +187,208 @@
     /* aperçu de la facture */
     h.push(`<section><h2>${F.viewInv ? 'Situation N° ' + n2(F.viewInv.n) + ' (enregistrée)' : 'Aperçu de la situation N° ' + n2(v.nextN) + ' (non enregistrée)'}</h2>
       ${F.viewInv ? '<div class="row" style="margin:0 0 10px"><button type="button" data-fx="unview">Revenir à l\'aperçu en cours</button></div>' : ''}
-      <div id="fx_invoice">${invHTML(F.viewInv || v.inv, !F.viewInv)}</div></section>`);
+      ${frame(pdfDoc(invHTML(F.viewInv || v.inv, !F.viewInv, gw()), PDF_CSS + SCREEN_CSS, ''))}</section>`);
 
     main.innerHTML = h.join('');
+    fitFrames();
     root.scrollTop = y;
     msg('');
   }
 
-  /* ---------- facture (écran + PDF) ---------- */
-  function invHTML(inv, draft) {
-    const t = inv.t, h = [];
-    h.push('<div class="page">');
-    if (draft) h.push('<div class="draft">BROUILLON — situation non enregistrée</div>');
-    h.push(`<div class="hd2"><div>${esc(inv.emetteur)}</div><div class="r">${esc(inv.client)}</div></div>`);
-    h.push(`<div class="ttl">SITUATION DE TRAVAUX N° ${n2(inv.n)}<div class="co">${esc(inv.titre)}</div></div>`);
-    h.push(`<div class="big">Projet : ${esc(inv.name)} (${esc(inv.code)}) — Date : ${dmy(inv.date)}</div>`);
-    h.push(`<div style="margin-bottom:6px">Marché : ${fmt(inv.nb, 0)} logements × ${money(inv.prixHT)} DA HT = <b>${money(inv.valHT)} DA HT</b> (${money(inv.valTTC)} DA TTC)</div>`);
-    h.push('<table><thead><tr><th>N°</th><th>Code</th><th>Désignation</th><th>Dim.</th><th>Phase</th><th>Blocs</th><th>Qté</th><th>%</th><th>P.U. HT pièce</th><th>Montant HT</th></tr></thead><tbody>');
-    let tot = 0;
-    (inv.lines || []).forEach((l, j) => {
-      tot += l.amt;
-      h.push(`<tr><td>${j + 1}</td><td>${esc(l.code)}</td><td style="text-align:left">${esc(l.desig)}</td><td>${esc(l.dim || '')}</td><td>${esc(l.phase)}</td><td>${esc(l.blocs)}</td>
-        <td>${qtyTxt(l.qty)}</td><td>${fmt(l.pct, 0)} %</td><td class="r">${money(l.price)}</td><td class="r">${money(l.amt)}</td></tr>`);
-    });
-    if (!(inv.lines || []).length) h.push('<tr><td colspan="10">Aucune variation depuis la situation précédente</td></tr>');
-    h.push(`<tr class="tot"><td colspan="9" class="r">TOTAL PRODUCTION DE LA SITUATION HT</td><td class="r">${money(tot)}</td></tr></tbody></table>`);
+  /* ---------- montant en lettres (français) ---------- */
+  const U = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+  const T = {2: 'vingt', 3: 'trente', 4: 'quarante', 5: 'cinquante', 6: 'soixante'};
+  function w100(n, end) {
+    if (n < 20) return U[n];
+    const t = Math.floor(n / 10), u = n % 10;
+    if (t <= 6) return T[t] + (u === 0 ? '' : u === 1 ? ' et un' : '-' + U[u]);
+    if (t === 7) return 'soixante' + (u === 1 ? ' et onze' : '-' + U[10 + u]);
+    if (t === 8) return u === 0 ? 'quatre-vingt' + (end ? 's' : '') : 'quatre-vingt-' + U[u];
+    return 'quatre-vingt-' + U[10 + u];
+  }
+  function w1000(n, end) {
+    const h = Math.floor(n / 100), r = n % 100;
+    if (!h) return w100(r, end);
+    return (h === 1 ? 'cent' : U[h] + ' cent' + (!r && end ? 's' : '')) + (r ? ' ' + w100(r, end) : '');
+  }
+  function words(n) {
+    n = Math.floor(Math.abs(n));
+    if (!n) return 'zéro';
+    const md = Math.floor(n / 1e9), mi = Math.floor(n / 1e6) % 1000, th = Math.floor(n / 1000) % 1000, r = n % 1000, out = [];
+    if (md) out.push(w1000(md, true) + ' milliard' + (md > 1 ? 's' : ''));
+    if (mi) out.push(w1000(mi, true) + ' million' + (mi > 1 ? 's' : ''));
+    if (th) out.push(th === 1 ? 'mille' : w1000(th, false) + ' mille');
+    if (r) out.push(w1000(r, true));
+    return out.join(' ');
+  }
+  function dinars(v) {
+    const neg = v < 0, c = Math.round(Math.abs(v) * 100), d = Math.floor(c / 100), ct = c % 100;
+    const s = (neg ? 'moins ' : '') + words(d) + ' dinars algériens' + (ct ? ' et ' + words(ct) + ' centimes' : '');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
 
-    const row = (lbl, cum, prev, act, b) => `<tr${b ? ' class="tot"' : ''}><td style="text-align:left">${lbl}</td><td class="r">${cum == null ? '' : money(cum)}</td><td class="r">${prev == null ? '' : money(prev)}</td><td class="r">${money(act)}</td></tr>`;
-    h.push('<table><thead><tr><th style="text-align:left">Récapitulatif (DA)</th><th>Cumul</th><th>Précédent</th><th>Situation actuelle</th></tr></thead><tbody>');
-    h.push(row('Production', t.cum, t.prevCum, t.act));
-    if (t.suppCum || t.suppAct) h.push(row('Travaux supplémentaires / ajustement', t.suppCum, t.suppCum - t.suppAct, t.suppAct));
-    h.push(row('TOTAL HT', t.baseCum, t.basePrev, t.base, true));
-    h.push(row('TVA ' + fmt(t.tvaPct, 0) + ' %', t.tvaCum, t.tvaPrev, t.tva));
-    h.push(row('TOTAL TTC', t.ttcCum, t.ttcPrev, t.ttc, true));
-    h.push(row('Retenue de garantie ' + fmt(t.retPct, 0) + ' %', t.retCum, t.retPrev, -t.retAct));
-    EXK.forEach(k => { if ((t.exCum && t.exCum[k]) || (t.exAct && t.exAct[k])) h.push(row(EXL[k], t.exCum[k], t.exPrev[k], -t.exAct[k])); });
-    if (t.recover) h.push(row('Retenue de garantie récupérée', null, null, t.retCum));
-    h.push(`<tr class="tot"><td style="text-align:left">NET À PAYER</td><td></td><td></td><td class="r">${money(t.net)}</td></tr></tbody></table>`);
+  /* ---------- facture : mêmes pages que l'ancien PDF ---------- */
+  const DEF_SIG = 'SARL TEKYA ALUMINIUM PVC\nResponsable : AHMET AKOL';
+  const lines1 = s => String(s || '').split(/\r?\n/);
+  const firstLine = s => lines1(s)[0] || '';
+  const restLines = s => lines1(s).slice(1).join('\n');
+  /* liste de blocs « 1, 2, 4 à 6, 55 et 56 » */
+  function blocList(a) {
+    a = Array.from(new Set(a.map(Number))).sort((x, y) => x - y);
+    const g = [];
+    a.forEach(n => { const l = g[g.length - 1]; if (l && n === l[1] + 1) l[1] = n; else g.push([n, n]); });
+    const p = g.reduce((o, [x, y]) => { if (y - x >= 2) o.push(x + ' à ' + y); else { o.push(String(x)); if (y !== x) o.push(String(y)); } return o; }, []);
+    return p.length < 2 ? p.join('') : p.slice(0, -1).join(', ') + ' et ' + p[p.length - 1];
+  }
+  function invHTML(inv, draft, groupsW) {
+    const t = inv.t, P = [], code = inv.code, nm = inv.name, dte = dmy(inv.date), N1 = inv.n;
+    const sig = inv.sig == null ? DEF_SIG : inv.sig;
+    const pctPh = inv.pct || [70, 15, 10, 5];
+    const DR = draft ? '<div class="draft">BROUILLON — situation non enregistrée</div>' : '';
+    const head = `${DR}<div class="hb"><div class="ht">${esc(inv.titre)}</div><div class="he">${esc(inv.emetteur)}</div></div>`;
+    const client = `<div class="cl"><b>DOIT AU :</b> ${esc(firstLine(inv.client))}${restLines(inv.client) ? '<br>' + esc(restLines(inv.client)).replace(/\n/g, '<br>') : ''}</div>`;
 
-    if ((inv.bls || []).length) {
-      h.push('<table class="sm"><thead><tr><th>Bloc</th><th>Logements</th><th>Précédent HT</th><th>Cette situation HT</th><th>Cumul HT</th><th>Avancement</th></tr></thead><tbody>');
-      let a = 0, b = 0, c = 0;
-      inv.bls.forEach(x => {
-        const val = x.logs * inv.prixHT, pc = val > 0 ? x.cum / val * 100 : 0;
-        a += x.prev; b += x.cum - x.prev; c += x.cum;
-        h.push(`<tr><td>${x.n}</td><td>${qtyTxt(x.logs)}</td><td class="r">${money(x.prev)}</td><td class="r">${money(x.cum - x.prev)}</td><td class="r">${money(x.cum)}</td><td>${val > 0 ? fmt(pc, 1) + ' %' : ''}</td></tr>`);
-      });
-      h.push(`<tr class="tot"><td colspan="2">TOTAL</td><td class="r">${money(a)}</td><td class="r">${money(b)}</td><td class="r">${money(c)}</td><td></td></tr></tbody></table>`);
+    /* 1. récapitulatif */
+    const row = (l, a, b, c, cls) => `<tr${cls ? ' class="' + cls + '"' : ''}><td class="l">${l}</td><td class="r">${money(a)}</td><td class="r">${money(b)}</td><td class="r">${money(c)}</td></tr>`;
+    const ex = k => [t.exCum ? t.exCum[k] || 0 : 0, t.exPrev ? t.exPrev[k] || 0 : 0, t.exAct ? t.exAct[k] || 0 : 0];
+    const EXP = [['avance', 'AVANCE'], ['assurance', 'ASSURANCE'], ['restauration', 'RESTAURATION'], ['penalite', 'PÉNALITÉ'], ['penaliteSec', 'PÉNALITÉ SÉCURITÉ'], ['magasin', 'FOURNITURE MAGASIN']];
+    let rc = t.retCum, rp = t.retPrev, ra = t.retAct;
+    EXP.forEach(([k]) => { const v = ex(k); rc += v[0]; rp += v[1]; ra += v[2]; });
+    P.push(`<div class="page">${head}<div class="st">SITUATION DES TRAVAUX N° ${N1}</div>
+      <div class="pj"><b>PROJET :</b> ${esc(code)} — ${esc(nm)}</div>${client}
+      <table><thead><tr><th class="l">ARRETEE AU ${dte}</th><th>CUMULATIF</th><th>CUMULATIF PRECEDENT</th><th>SITUATION ACTUELLE</th></tr></thead><tbody>
+      ${row('Production HT', t.cum, t.prevCum, t.act)}
+      ${row('Travaux supplémentaires', t.suppCum, t.suppCum - t.suppAct, t.suppAct)}
+      ${row('<b>Montant HT</b>', t.baseCum, t.basePrev, t.base, 'tot')}
+      ${row('TVA ' + fmt(t.tvaPct, 2) + ' %', t.tvaCum, t.tvaPrev, t.tva)}
+      ${row('<b>Montant TTC</b>', t.ttcCum, t.ttcPrev, t.ttc, 'tot')}
+      <tr class="sec"><td class="l" colspan="4"><b>RETENUS</b></td></tr>
+      ${row('RETENUE DE GARANTIE ' + fmt(t.retPct, 2) + ' % (sur TTC)', t.retCum, t.retPrev, t.retAct)}
+      ${EXP.map(([k, l]) => { const v = ex(k); return row(l, v[0], v[1], v[2]); }).join('')}
+      ${row('<b>Retenus TOTAL</b>', rc, rp, ra, 'tot')}
+      ${t.recover ? `<tr><td class="l">RETENUE DE GARANTIE RÉCUPÉRÉE</td><td></td><td></td><td class="r">${money(t.retCum)}</td></tr>` : ''}
+      <tr class="tot"><td class="nb"></td><td class="nb"></td><td class="r">MONTANT NET T.T.C</td><td class="r">${money(t.net)}</td></tr></tbody></table>
+      <div class="wd">Le montant net à payer par la présente situation à la somme de :<br><b>${dinars(t.net)}</b></div>
+      <table class="sg"><tr><td><b>Le Sous-traitant</b><br>${esc(sig).replace(/\n/g, '<br>')}</td></tr></table></div>`);
+
+    /* 2. attachement */
+    const L = inv.lines || [];
+    const blocTxt = l => (l.blArr ? l.blArr.join(', ') : l.blocs);
+    let tot = 0; L.forEach(l => { tot += l.amt; });
+    const head2 = `${head}<div class="st">SITUATION DES TRAVAUX N° ${N1}</div><div class="pj"><b>ARRETEE LE :</b> ${dte}<br><b>PROJET :</b> ${esc(nm)}</div>${client}`;
+    P.push(`<div class="page">${head2}
+      <table><thead><tr><th>Code<br>article</th><th>Désignation</th><th>DIMENSION</th><th>BLOC</th><th>QUANTITE</th><th>P%</th><th>PRIX</th><th>MONTANT</th></tr></thead><tbody>
+      ${L.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.desig)}${l.phase && l.phase !== 'Pose' ? ' — ' + esc(l.phase).toUpperCase() : ''}</td><td>${esc(l.dim || '')}</td><td>${esc(blocTxt(l))}</td>
+        <td class="r">${qtyTxt(l.qty)}</td><td>${fmt(l.pct, 0)}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.amt)}</td></tr>`).join('') || '<tr><td colspan="8">Aucune variation depuis la situation précédente</td></tr>'}
+      <tr class="tot"><td colspan="7" class="r">TOTAL</td><td class="r">${money(tot)}</td></tr></tbody></table>
+      <div class="wd">Le montant total de la présente attachement :<br><b>${dinars(tot)}</b></div></div>`);
+
+    /* 3. facture REAL (par nombre de logements) */
+    const wOf = l => (l.w != null ? l.w : (groupsW && groupsW[l.code]) || 0);
+    P.push(`<div class="page"><div class="st">FACTURE REAL — SITUATION DES TRAVAUX N° ${N1}</div>
+      <div class="pj"><b>${esc(firstLine(inv.emetteur))}</b><br><b>DOIT AU :</b> ${esc(lines1(inv.client).slice(0, 2).join(' — '))}<br>
+      <b>PROJET :</b> ${esc(nm)} | Valeur d'un logement : ${money(inv.prixHT)} DA (HT)<br><b>ARRETEE LE</b> ${dte} <b>N°</b> ${N1}</div>
+      <table><thead><tr><th>Code<br>article</th><th>Désignation</th><th>DIMENSION</th><th>BLOC</th><th>NB<br>LOGEMENTS</th><th>PRIX /<br>LOGEMENT</th><th>P%</th><th>MONTANT</th></tr></thead><tbody>
+      ${L.map(l => { const pp = wOf(l) * l.pct / 100, nl = pp > 0 && inv.prixHT > 0 ? l.amt / (inv.prixHT * pp / 100) : 0;
+        return `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.desig)}${l.phase && l.phase !== 'Pose' ? ' — ' + esc(l.phase).toUpperCase() : ''}</td><td>${esc(l.dim || '')}</td><td>${esc(blocTxt(l))}</td>
+        <td class="r">${fmt(nl, 2)}</td><td class="r">${money(inv.prixHT)}</td><td class="r">${fmt(pp, 2)}</td><td class="r">${money(l.amt)}</td></tr>`; }).join('')}
+      <tr class="tot"><td colspan="7" class="r">TOTAL</td><td class="r">${money(tot)}</td></tr></tbody></table>
+      <div class="wd">Le montant total de la présente facture :<br><b>${dinars(tot)}</b></div></div>`);
+
+    /* 4. avancement par bloc (en logements) */
+    const B = inv.bls || [];
+    if (B.length) {
+      let sp = 0, sm = 0, sc = 0;
+      const pc = (v, lg) => (lg > 0 && inv.prixHT > 0 ? v / (lg * inv.prixHT) * 100 : 0);
+      const rows = B.map(x => {
+        const qp = x.logs * pc(x.prev, x.logs) / 100, qc = x.logs * pc(x.cum, x.logs) / 100, qm = qc - qp;
+        sp += qp; sm += qm; sc += qc;
+        return `<tr><td>${x.n}</td><td class="r">${fmt(x.logs, 2)}</td><td class="r">${fmt(pc(x.prev, x.logs), 2)}%</td><td class="r">${fmt(qp, 2)}</td>
+          <td class="r">${fmt(pc(x.cum - x.prev, x.logs), 2)}%</td><td class="r">${fmt(qm, 2)}</td><td class="r">${fmt(pc(x.cum, x.logs), 2)}%</td><td class="r">${fmt(qc, 2)}</td></tr>`;
+      }).join('');
+      const nbT = inv.nb || 0, pt = v => (nbT > 0 ? v / nbT * 100 : 0);
+      P.push(`<div class="page"><div class="pj"><b style="font-size:13px">${esc(nm)}</b><br><b>${esc(firstLine(inv.emetteur))}</b></div><div class="st" style="text-align:center">${esc(inv.titre)}</div>
+        <table><thead><tr><th rowspan="2">BLOC</th><th rowspan="2">N°/LOG</th><th colspan="2">PRECEDENT</th><th colspan="2">MENSUEL</th><th colspan="2">CUMULE</th></tr>
+        <tr><th>%</th><th>QUANTITE</th><th>%</th><th>QUANTITE</th><th>%</th><th>QUANTITE</th></tr></thead><tbody>${rows}
+        <tr class="tot"><td colspan="2" class="r">S/TOTAL</td><td class="r">${fmt(pt(sp), 2)}%</td><td class="r">${fmt(sp, 2)}</td><td class="r">${fmt(pt(sm), 2)}%</td><td class="r">${fmt(sm, 2)}</td><td class="r">${fmt(pt(sc), 2)}%</td><td class="r">${fmt(sc, 2)}</td></tr></tbody></table></div>`);
     }
-    h.push('<table class="sig"><tr><td>Le sous-traitant</td><td>L\'entreprise</td><td>Visa</td></tr></table>');
-    h.push('</div>');
-    return h.join('');
+
+    /* 5. rapport des travaux réalisés */
+    const D = inv.det || [];
+    if (D.length) {
+      const allB = []; D.forEach(d => d.bq.forEach(x => allB.push(x.n)));
+      const ub = Array.from(new Set(allB));
+      const h = [`<div class="page"><div class="st" style="text-align:center">RAPPORT DES TRAVAUX RÉALISÉS — SITUATION N° ${N1}</div>
+        <div class="pj" style="text-align:center"><b>${esc(firstLine(inv.emetteur))}</b><br><b>PROJET :</b> ${esc(code)} — ${esc(nm)}<br>ARRETEE AU ${dte}</div><div class="rep">
+        <p>Au cours de la présente situation (N° ${N1}, arrêtée au ${dte}), les travaux réalisés par ${esc(firstLine(inv.emetteur))} sur le projet ${esc(nm)} ont porté sur ${D.length} type${D.length > 1 ? 's' : ''} d'élément et sur ${ub.length} bloc${ub.length > 1 ? 's' : ''} (bloc${ub.length > 1 ? 's' : ''} ${blocList(ub)}).</p>`];
+      D.forEach(d => {
+        const units = d.bq.reduce((a, x) => a + (Number(x.q) || 0), 0);
+        const ph = d.ph.map(x => x.toLowerCase());
+        const phTxt = ph.length < 2 ? ph[0] : ph.slice(0, -1).join(', ') + ' et ' + ph[ph.length - 1];
+        const bl = d.bq.map(x => x.n);
+        let det;
+        const qs = Array.from(new Set(d.bq.map(x => x.q)));
+        if (qs.length === 1) det = `La quantité est de ${qtyTxt(qs[0])} unité${qs[0] > 1 ? 's' : ''} par bloc.`;
+        else {
+          const byQ = []; d.bq.forEach(x => { let g = byQ.find(y => y.q === x.q); if (!g) byQ.push(g = {q: x.q, b: []}); g.b.push(x.n); });
+          det = 'Détail des quantités par bloc : ' + byQ.map(g => `${qtyTxt(g.q)} unité${g.q > 1 ? 's' : ''} dans ${g.b.length > 1 ? 'les blocs' : 'le bloc'} ${blocList(g.b)}`).join(' ; ') + '.';
+        }
+        h.push(`<h4>${esc(d.code)} — ${esc(d.desig)}${d.dim ? ' (' + esc(d.dim) + ')' : ''}</h4>
+          <p>Les phases de ${esc(phTxt)} ont été réalisées dans ${bl.length > 1 ? 'les blocs' : 'le bloc'} ${blocList(bl)}, soit ${qtyTxt(units)} unité${units > 1 ? 's' : ''} pour un montant de ${money(d.amt)} DA.</p><p>${det}</p>`);
+      });
+      h.push(`<p style="margin-top:10px">Le montant total des travaux de cette situation s'élève à <b>${money(tot)} DA</b>.</p></div></div>`);
+      P.push(h.join(''));
+    }
+
+    /* 6. archive des opérations facturées */
+    const O = inv.ops || [];
+    if (O.length) {
+      const info = {}; L.forEach(l => { info[l.code] = {desig: l.desig, dim: l.dim, price: l.price}; });
+      P.push(`<div class="page"><div class="st" style="text-align:center">ARCHIVE DES OPÉRATIONS FACTURÉES</div>
+        <div class="pj" style="text-align:center"><b>${esc(firstLine(inv.emetteur))}</b><br><b>PROJET :</b> ${esc(nm)}<br>ARRETEE AU ${dte}</div>
+        <table class="sm"><thead><tr><th>N°<br>FACT.</th><th>DATE</th><th>BLOC</th><th>CODE</th><th>DESIGNATION</th><th>DIMENSION</th><th>PHASE</th><th>%</th><th>QTE</th><th>PRIX</th><th>MONTANT</th></tr></thead><tbody>
+        ${O.map(o => { const f = info[o.c] || {}, k = PH.indexOf(o.p);
+          return `<tr><td>${N1}</td><td>${dte}</td><td>${o.b}</td><td>${esc(o.c)}</td><td class="l">${esc(f.desig || '')}</td><td>${esc(f.dim || '')}</td><td>${esc(String(o.p).toUpperCase())}</td><td>${fmt(k >= 0 ? pctPh[k] : 0, 0)}</td><td class="r">${qtyTxt(o.q)}</td><td class="r">${money(f.price || 0)}</td><td class="r">${money(o.a)}</td></tr>`; }).join('')}
+        <tr class="tot"><td colspan="10" class="r">TOTAL</td><td class="r">${money(O.reduce((a, o) => a + o.a, 0))}</td></tr></tbody></table></div>`);
+    }
+    return P.join('');
   }
 
   const PDF_CSS = '@page{size:A4 portrait;margin:10mm}' +
-    'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111;margin:0}' +
-    'table{border-collapse:collapse;width:100%;margin-bottom:8px;font-size:10.5px}' +
-    'th,td{border:1px solid #999;padding:3px 5px;text-align:center}th{background:#e9eef2}' +
-    'td.r,.r{text-align:right}.tot td{font-weight:bold}.sec th{background:#d7dee4;text-align:left}' +
-    '.ttl{text-align:center;font-weight:bold;font-size:13px;border:1px solid #111;padding:4px;margin-bottom:6px}' +
-    '.co{font-weight:normal;font-size:10px;margin-top:4px;padding-top:4px;border-top:1px solid #999;white-space:pre-wrap}' +
-    '.big{font-weight:bold;font-size:13px;margin-bottom:4px}.hd2{display:flex;gap:16px;margin-bottom:6px}.hd2>div{flex:1;white-space:pre-wrap}' +
-    '.sig td{height:60px;vertical-align:top;font-weight:bold;width:33%}.sm table,table.sm{font-size:9px}' +
-    'thead{display:table-header-group}tr{page-break-inside:avoid}.draft{color:#c0392b;font-weight:bold;text-align:center;margin-bottom:6px}' +
-    '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+    'body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:#111;margin:0}' +
+    '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'table{border-collapse:collapse;width:100%;margin:8px 0;font-size:10px}' +
+    'th,td{border:1px solid #888;padding:3px 5px;text-align:center}th{background:#e9eef2;font-weight:bold}' +
+    'td.r,.r{text-align:right}td.l,th.l,.l{text-align:left}.tot td{font-weight:bold}.sec td{background:#f2f4f6}td.nb{border:none}' +
+    '.hb{border:1px solid #111;margin-bottom:8px}.ht{text-align:center;font-weight:bold;font-size:13px;padding:4px;border-bottom:1px solid #111}' +
+    '.he{text-align:center;font-size:9.5px;white-space:pre-wrap;padding:3px}' +
+    '.st{font-weight:bold;font-size:13px;margin:6px 0 4px}.pj{margin-bottom:4px;line-height:1.35}.cl{margin-bottom:6px;line-height:1.35;white-space:normal}' +
+    '.wd{margin-top:6px;line-height:1.4}.sg{width:45%;margin-top:18px}.sg td{height:70px;vertical-align:top;line-height:1.5}' +
+    '.page{page-break-after:always}.page:last-child{page-break-after:auto}.sm{font-size:8.5px}.sm th,.sm td{padding:2px 3px}' +
+    '.rep h4{margin:9px 0 2px;font-size:11px}.rep p{margin:2px 0;line-height:1.45;text-align:justify}' +
+    'thead{display:table-header-group}tr{page-break-inside:avoid}.draft{color:#c0392b;font-weight:bold;text-align:center;margin-bottom:6px}';
+
+  const SCREEN_CSS = '@media screen{body{padding:16px;background:#fff}.page{border-bottom:3px dashed #bbb;padding-bottom:16px;margin-bottom:16px}.page:last-child{border:none}}';
+  const frame = doc => `<iframe class="fxf" style="width:100%;border:0;border-radius:6px;background:#fff;min-height:300px" srcdoc="${esc(doc)}"></iframe>`;
+  function fitFrames() {
+    root && root.querySelectorAll('iframe.fxf').forEach(f => {
+      const fit = () => { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 8) + 'px'; } catch (e) { f.style.height = '1200px'; } };
+      f.addEventListener('load', fit); fit();
+    });
+  }
+  /* poids (%) de chaque élément, pour les anciennes situations qui ne l'ont pas enregistré */
+  function gw() {
+    const o = {};
+    if (F && F.calc) F.calc.groups.forEach(g => g.members.forEach(m => { o[m] = g.w; o[F.code + '-' + m] = g.w; }));
+    return o;
+  }
   const pdfDoc = (body, css, title) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${body}</body></html>`;
 
   async function makePdf(inv, draft) {
     if (!N) throw new Error('Module de stockage indisponible');
     const pre = inv.code + ' - Situation ' + n2(inv.n) + ' - ';
     const name = draft ? inv.code + ' - BROUILLON Situation ' + n2(inv.n) : pre + inv.date;
-    const r = await N.pdf(pdfDoc(invHTML(inv, draft), PDF_CSS, name), inv.code, name, {root: 'FACTURES', replacePrefix: draft ? inv.code + ' - BROUILLON' : pre});
+    const r = await N.pdf(pdfDoc(invHTML(inv, draft, gw()), PDF_CSS, name), inv.code, name, {root: 'FACTURES', replacePrefix: draft ? inv.code + ' - BROUILLON' : pre});
     if (!draft) pdfRemember(inv.code, inv.n, r);
     if (r && r.url) window.open(r.url, '_blank');
     return r;
@@ -302,7 +435,7 @@
         catch (e2) { msg('Situation enregistrée, mais PDF impossible : ' + e2.message, 'bd'); }
       } else if (a === 'view') {
         F.viewInv = await call('fx_api_getSituation', F.code, b.dataset.id); F.view = b.dataset.id; render();
-        const p = root.querySelector('#fx_invoice'); if (p) p.scrollIntoView({behavior: 'smooth'});
+        const p = root.querySelector('iframe.fxf'); if (p) p.scrollIntoView({behavior: 'smooth'});
       } else if (a === 'pdf') {
         const inv = await call('fx_api_getSituation', F.code, b.dataset.id); await makePdf(inv, false);
         msg('PDF enregistré dans Documents\\TEKYA\\FACTURES\\' + F.code, 'ok');
@@ -325,21 +458,17 @@
     main.innerHTML = '<section>Chargement…</section>';
     try {
       const list = await call('fx_api_reportAll');
-      const rows = [];
-      for (const p of list) {
-        let sits = [];
-        try { sits = await call('fx_api_sits', p.code); } catch (e) {}
-        const cum = sits.reduce((a, x) => a + (Number(x.act) || 0), 0), net = sits.reduce((a, x) => a + (Number(x.net) || 0), 0);
-        rows.push({p, sits, cum, net});
-      }
+      const rows = list.map(p => ({p}));
       F = null;
       const html = reportHTML(rows);
-      main.innerHTML = `<section><div class="row" style="margin:0 0 10px"><button type="button" class="pri" id="fx_rpdf">PDF (A4 paysage)</button></div><div id="fx_invoice">${html}</div></section>`;
+      const RCSS = PDF_CSS.replace('A4 portrait;margin:10mm', 'A4 landscape;margin:8mm') + '.tr{font-weight:normal;font-size:8px}.ht{font-size:12px}';
+      main.innerHTML = `<section><div class="row" style="margin:0 0 10px"><button type="button" class="pri" id="fx_rpdf">PDF (A4 paysage)</button></div>${frame(pdfDoc(html, RCSS + SCREEN_CSS, ''))}</section>`;
+      fitFrames();
       main.querySelector('#fx_rpdf').onclick = async () => {
         try {
           busy(true);
           const name = 'RAPPORT PROJETS ' + new Date().toLocaleString('sv').slice(0, 16).replace(':', '');
-          const css = PDF_CSS.replace('A4 portrait;margin:10mm', 'A4 landscape;margin:8mm');
+          const css = RCSS;
           const r = await N.pdf(pdfDoc(html, css, name), 'RAPPORTS', name, {root: 'FACTURES', landscape: true});
           if (r && r.url) window.open(r.url, '_blank');
           msg('PDF enregistré dans Documents\\TEKYA\\FACTURES\\RAPPORTS', 'ok');
@@ -350,25 +479,34 @@
 
   function reportHTML(rows) {
     const h = [];
-    h.push(`<div class="ttl">RAPPORT DE TOUS LES PROJETS — ${new Date().toLocaleDateString('fr-FR')}</div>`);
-    if (!rows.length) return h.join('') + '<p>Aucun projet avec des réglages de facturation (nombre de logements).</p>';
-    let tT = 0, tH = 0, tC = 0, tN = 0;
-    h.push('<table><thead><tr><th>Code</th><th>Projet</th><th>Logements</th><th>Valeur logement TTC</th><th>Valeur projet TTC</th><th>Valeur projet HT</th><th>Situations</th><th>Production facturée HT</th><th>Avancement</th><th>Net payé cumulé</th></tr></thead><tbody>');
-    rows.forEach(({p, sits, cum, net}) => {
-      tT += p.value.ttc; tH += p.value.ht; tC += cum; tN += net;
-      h.push(`<tr><td><b>${esc(p.code)}</b></td><td style="text-align:left">${esc(p.name)}</td><td>${fmt(p.cfg.nb, 0)}</td><td class="r">${money(p.cfg.prix)}</td><td class="r">${money(p.value.ttc)}</td><td class="r">${money(p.value.ht)}</td>
-        <td>${sits.length ? 'N° ' + n2(sits[sits.length - 1].n) + ' (' + dmy(sits[sits.length - 1].date) + ')' : '—'}</td><td class="r">${money(cum)}</td><td>${p.value.ht > 0 ? fmt(cum / p.value.ht * 100, 1) + ' %' : ''}</td><td class="r">${money(net)}</td></tr>`);
-    });
-    h.push(`<tr class="tot"><td colspan="4">TOTAL</td><td class="r">${money(tT)}</td><td class="r">${money(tH)}</td><td></td><td class="r">${money(tC)}</td><td>${tH > 0 ? fmt(tC / tH * 100, 1) + ' %' : ''}</td><td class="r">${money(tN)}</td></tr></tbody></table>`);
+    if (!rows.length) return '<p>Aucun projet avec des réglages de facturation (nombre de logements).</p>';
     rows.forEach(({p}) => {
-      h.push(`<h4 style="margin:10px 0 3px">${esc(p.code)} — ${esc(p.name)}</h4>`);
-      if (p.errors && p.errors.length) h.push('<div style="color:#c0392b">' + p.errors.map(esc).join(' · ') + '</div>');
-      h.push('<table class="sm"><thead><tr><th>Élément</th><th>Dim.</th><th>Qté</th><th>Part Pose %</th><th>Poids %</th><th>Prix pièce HT</th><th>Prix pièce TTC</th><th>Valeur HT</th></tr></thead><tbody>');
-      p.groups.forEach(g => h.push(`<tr><td>${esc(g.short)}</td><td>${esc(g.dim || '')}</td><td>${qtyTxt(g.qtot)}</td><td>${fmt(g.part, 2)}</td><td>${fmt(g.w, 2)}</td><td class="r">${money(g.priceHT)}</td><td class="r">${money(g.priceTTC)}</td><td class="r">${money(g.valHT)}</td></tr>`));
-      h.push('</tbody></table>');
+      const t = `${esc(p.code)} — ${esc(p.name)}`, c = p.cfg, v = p.value, G = p.groups || [];
+      const th2 = (fr, tr, cls) => `<th${cls ? ' class="' + cls + '"' : ''}>${fr}<br><span class="tr">${tr}</span></th>`;
+      const phV = [0, 1, 2, 3].map(k => v.ht * c.pct[k] / 100);
+      let qT = 0, pT = 0, wT = 0, vT = 0; const phT = [0, 0, 0, 0];
+      G.forEach(g => { qT += g.qtot; pT += g.part; wT += g.w; vT += g.valHT; g.ph.forEach((x, k) => { phT[k] += x; }); });
+      h.push(`<div class="page"><div class="hb"><div class="ht">PROJET : ${t}<br>PROJE : ${t}</div></div>
+        ${p.errors && p.errors.length ? '<div style="color:#c0392b">' + p.errors.map(esc).join(' · ') + '</div>' : ''}
+        <div class="st">1) Valeur du projet et phases / Proje değeri ve aşamalar</div>
+        <table><thead><tr>${th2('Nombre de logements', 'Konut sayısı')}${th2('Valeur du logement (TTC)', 'Konut değeri (KDV dahil)')}${th2('TVA %', 'KDV %')}${th2('Valeur TTC', 'Toplam değer (KDV dahil)')}${th2('Valeur HT', 'Toplam değer (KDV hariç)')}</tr></thead>
+        <tbody><tr><td class="r">${fmt(c.nb, 0)}</td><td class="r">${money(c.prix)}</td><td class="r">${fmt(c.tva, 2)}</td><td class="r">${money(v.ttc)}</td><td class="r">${money(v.ht)}</td></tr></tbody></table>
+        <table><thead><tr>${th2('Phase', 'Aşama')}${th2('% de la valeur', 'Değer %')}${th2('Valeur HT', 'Değer (KDV hariç)')}</tr></thead><tbody>
+        ${PH.map((ph, k) => `<tr><td class="l"><b>${ph} / ${PHT[k]}</b></td><td class="r">${fmt(c.pct[k], 2)}</td><td class="r">${money(phV[k])}</td></tr>`).join('')}
+        <tr class="tot"><td>Total / Toplam</td><td class="r">${fmt(c.pct.reduce((a, x) => a + Number(x), 0), 2)}</td><td class="r">${money(v.ht)}</td></tr></tbody></table>
+        <div class="st">2) Éléments : prix de référence et poids / Elemanlar: referans fiyat ve ağırlık</div>
+        <table class="sm"><thead><tr>${th2('Élément', 'Eleman')}${th2('Dimensions', 'Ölçüler')}${th2('Qté totale', 'Toplam adet')}${th2('Prix de référence', 'Referans fiyat')}${th2('Part Pose fixe', 'Sabit montaj payı')}
+          ${th2('Part de Pose', 'Montaj payı')}${th2('Poids %', 'Ağırlık %')}${th2('Prix pièce HT', 'Birim fiyat HT')}${th2('Prix pièce TTC', 'Birim fiyat KDV dahil')}${th2('Valeur HT', 'Değer HT')}
+          ${PH.map((ph, k) => th2(ph, PHT[k])).join('')}</tr></thead><tbody>
+        ${G.map(g => { const fx = g.fixed !== '' && Number(g.fixed) > 0;
+          return `<tr><td class="l"><b>${esc(g.short)}${g.members.length > 1 ? ' (' + esc(g.members.join(' + ')) + ')' : ''}</b></td><td>${esc(g.dim || '')}</td><td class="r">${fmt(g.qtot, 0)}</td>
+          <td class="r">${!fx && g.ref !== '' ? money(g.ref) : ''}</td><td class="r">${fx ? money(g.fixed) : ''}</td><td class="r">${fmt(g.part, 4)}</td><td class="r">${fmt(g.w, 4)}</td>
+          <td class="r">${money(g.priceHT)}</td><td class="r">${money(g.priceTTC)}</td><td class="r">${money(g.valHT)}</td>${g.ph.map(x => `<td class="r">${money(x)}</td>`).join('')}</tr>`; }).join('')}
+        <tr class="tot"><td colspan="2">Total / Toplam</td><td class="r">${fmt(qT, 0)}</td><td></td><td></td><td class="r">${fmt(pT, 4)}</td><td class="r">${fmt(wT, 4)}</td><td></td><td></td>
+          <td class="r">${money(vT)}</td>${phT.map(x => `<td class="r">${money(x)}</td>`).join('')}</tr></tbody></table></div>`);
     });
     return h.join('');
   }
 
-  window.__fx = {invHTML, reportHTML};   /* pour les tests */
+  window.__fx = {invHTML, reportHTML, css: PDF_CSS, words: dinars};   /* pour les tests */
 })();

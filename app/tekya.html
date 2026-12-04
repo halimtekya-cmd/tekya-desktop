@@ -1479,7 +1479,7 @@ function fx_normCfg_(P, c) {
     ret: fx_blank_(c.ret) ? FX_CFG.RETENUE : fx_num_(c.ret),
     pct: [0, 1, 2, 3].map(function (k) { return fx_blank_(pcs[k]) ? FX_CFG.PH_DEFAULT[k] : fx_num_(pcs[k]); }),
     titre: fx_blank_(c.titre) ? 'SOUS TRAITANT ( POSE FENETRE/PORTE EN PVC)' : String(c.titre),
-    emetteur: String(c.emetteur || ''), client: String(c.client || ''), ref: {}, fixed: {}
+    emetteur: String(c.emetteur || ''), client: String(c.client || ''), sig: c.sig == null ? 'SARL TEKYA ALUMINIUM PVC\nResponsable : AHMET AKOL' : String(c.sig), ref: {}, fixed: {}
   };
   out.logItem = c.logItem == null ? 'F2' : String(c.logItem);     // élément de référence pour le nombre de logements
   out.logDiv = fx_num_(c.logDiv) > 0 ? fx_num_(c.logDiv) : 2;           // nombre de ces éléments par logement
@@ -1628,7 +1628,7 @@ function fx_compute_(P, cfg, st, prev) {
       }
       if (!bl.length || !(pr2 > 0)) continue;
       lines.push({ code: String(items[i]), desig: FX_CFG.DESIG[String(sh).replace(/[DG]$/, '')] || sh, dim: d.dims[i], phase: FX_CFG.PH[k], blocs: bl.join(', '), blArr: bl,
-                   qty: fx_round_(sumD * 100 / (pr2 * cfg.pct[k]), 2), pct: cfg.pct[k], price: fx_round_(pr2, 4), amt: fx_round_(sumD, 2) });
+                   qty: fx_round_(sumD * 100 / (pr2 * cfg.pct[k]), 2), pct: cfg.pct[k], price: fx_round_(pr2, 4), amt: fx_round_(sumD, 2), w: fx_round_(gW[gi[i]] * 100, 6) });
       dph.push(FX_CFG.PH[k]); damt += sumD;
     }
     if (dph.length) {
@@ -1675,7 +1675,7 @@ function fx_compute_(P, cfg, st, prev) {
     if (bk.amt > 0 || pv > 0) bls.push({ n: bk.n, logs: bk.logs, cum: bk.amt, prev: pv });
   });
   var nextN = prev ? prev.n + 1 : 1;
-  var inv = { code: P.code, name: P.name, n: nextN, date: st.date, titre: cfg.titre, emetteur: cfg.emetteur, client: cfg.client, lines: lines, t: totals,
+  var inv = { code: P.code, name: P.name, n: nextN, date: st.date, titre: cfg.titre, emetteur: cfg.emetteur, client: cfg.client, sig: cfg.sig, pct: cfg.pct, lines: lines, t: totals,
               valHT: fx_round_(vHT, 2), valTTC: fx_round_(vTTC, 2),
               det: det, ops: ops, bls: bls, nb: cfg.nb, prixHT: fx_round_(prixHT, 4) };
 
