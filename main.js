@@ -7,36 +7,56 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 ipcMain.on('paths', e => { e.returnValue = { dir: app.getPath('userData') }; });
 
-const ordersRoot = () => path.join(app.getPath('documents'), 'TEKYA', 'COMMANDES');
+const tekyaRoot = () => path.join(app.getPath('documents'), 'TEKYA');
+const ordersRoot = () => path.join(tekyaRoot(), 'COMMANDES');
 const safe = s => String(s || '').replace(/[\\/:*?"<>|]/g, '-').trim() || 'PROJET';
+const ROOTS = { COMMANDES: 'COMMANDES', FACTURES: 'FACTURES' };
 
-/* HTML -> PDF A4 (bon de commande) dans Documents\TEKYA\COMMANDES\<code projet>\ */
-ipcMain.handle('pdf', async (_e, { html, folder, name }) => {
-  const base = path.join(ordersRoot(), safe(folder));
+/* HTML -> PDF A4 dans Documents\TEKYA\<COMMANDES|FACTURES>\<dossier>\
+   opts.root : 'COMMANDES' (défaut) ou 'FACTURES' ; opts.landscape : A4 paysage ;
+   opts.replacePrefix : supprime d'abord les PDF du dossier dont le nom commence ainsi (une situation = un seul fichier) */
+ipcMain.handle('pdf', async (_e, { html, folder, name, opts }) => {
+  opts = opts || {};
+  const base = path.join(tekyaRoot(), ROOTS[opts.root] || 'COMMANDES', safe(folder));
   fs.mkdirSync(base, { recursive: true });
+  if (opts.replacePrefix) {
+    const pre = safe(opts.replacePrefix);
+    for (const f of fs.readdirSync(base)) {
+      if (f.startsWith(pre) && /\.pdf$/i.test(f)) { try { await shell.trashItem(path.join(base, f)); } catch (e) { try { fs.unlinkSync(path.join(base, f)); } catch (e2) {} } }
+    }
+  }
   let n = safe(name), k = 2;
   while (fs.existsSync(path.join(base, n + '.pdf'))) { n = safe(name) + ' (' + k + ')'; k++; }
-  const tmp = path.join(app.getPath('temp'), 'tekya-order-' + Date.now() + '.html');
+  const tmp = path.join(app.getPath('temp'), 'tekya-pdf-' + Date.now() + '.html');
   fs.writeFileSync(tmp, String(html), 'utf8');
   const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
   try {
     await w.loadFile(tmp);
     await w.webContents.executeJavaScript('Promise.all(Array.from(document.images).map(function(i){return i.decode().catch(function(){return 0})}))');
-    const buf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
+    const buf = await w.webContents.printToPDF({ pageSize: 'A4', landscape: !!opts.landscape, printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
     const file = path.join(base, n + '.pdf');
     fs.writeFileSync(file, buf);
-    return { path: file, url: pathToFileURL(file).href, name: n };
+    return { path: file, url: pathToFileURL(file).href, name: n, folder: base };
   } finally {
     w.destroy();
     fs.unlink(tmp, () => {});
   }
 });
 
-/* corbeille : uniquement les fichiers du dossier des commandes */
+/* corbeille : uniquement les fichiers du dossier Documents\TEKYA */
 ipcMain.handle('trash', async (_e, p) => {
-  const root = path.resolve(ordersRoot()), f = path.resolve(String(p));
+  const root = path.resolve(tekyaRoot()), f = path.resolve(String(p));
   if (!f.startsWith(root + path.sep)) throw new Error('Fichier non autorisé');
   if (fs.existsSync(f)) await shell.trashItem(f);
+  return true;
+});
+
+/* ouvrir un PDF enregistré (lecteur PDF de Windows) */
+ipcMain.handle('openfile', async (_e, p) => {
+  const root = path.resolve(tekyaRoot()), f = path.resolve(String(p));
+  if (!f.startsWith(root + path.sep)) throw new Error('Fichier non autorisé');
+  const err = await shell.openPath(f);
+  if (err) throw new Error(err);
   return true;
 });
 
