@@ -52,6 +52,12 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, 'app', 'tekya.html'));
+  /* F12 ou Ctrl+Maj+I : outils de développement (pas de menu dans l'application) */
+  win.webContents.on('before-input-event', (_e, input) => {
+    if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && String(input.key).toUpperCase() === 'I'))) {
+      win.webContents.toggleDevTools();
+    }
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('blob:')) {   // page d'impression générée par l'application
       return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { contextIsolation: true } } };
