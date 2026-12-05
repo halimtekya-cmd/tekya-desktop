@@ -1781,6 +1781,46 @@ function fx_api_reportAll(pw) {
   return out;
 }
 
+/* ===== Modification de la dernière situation (équivalent FxEdit.gs) ===== */
+function fx_prevOfLast_(P, last) {
+  var best = null;
+  fx_storeRead_().rows.forEach(function (x) {
+    if (x.kind === 'sit' && x.pid === P.id && x.obj && x.n < last.n && (!best || x.n > best.n)) best = x;
+  });
+  return best;
+}
+function fx_api_loadLast(pw, code) {
+  fx_guard_(pw);
+  var P = fx_readProject_(code), last = fx_lastSit_(P);
+  if (!last) throw new Error('Aucune situation');
+  return { n: last.n, st: last.obj.st };
+}
+function fx_api_calcEdit(pw, code, cfgIn, stIn) {
+  fx_guard_(pw);
+  var P = fx_readProject_(code), cfg = fx_normCfg_(P, cfgIn), last = fx_lastSit_(P);
+  if (!last) throw new Error('Aucune situation');
+  var pv = fx_prevOfLast_(P, last), prev = pv ? pv.obj : null;
+  return fx_compute_(P, cfg, fx_stNorm_(stIn || last.obj.st, P.data.blocs.length, P.data.items.length, prev), prev);
+}
+function fx_api_updateLast(pw, code, cfgIn, stIn) {
+  fx_guard_(pw);
+  return fx_withLock_(function () {
+    var P = fx_readProject_(code), cfg = fx_normCfg_(P, cfgIn), last = fx_lastSit_(P);
+    if (!last) throw new Error('Aucune situation');
+    var pv = fx_prevOfLast_(P, last), prev = pv ? pv.obj : null;
+    var st = fx_stNorm_(stIn, P.data.blocs.length, P.data.items.length, prev), v = fx_compute_(P, cfg, st, prev);
+    if (v.errors.length) throw new Error(v.errors.join(' | '));
+    var t = v.totals;
+    var rec = { n: last.n, ts: Date.now(), date: st.date, st: st, amtK: v.amtK, cum: t.cum, suppCum: t.suppCum, baseCum: t.baseCum, tvaCum: t.tvaCum, ttcCum: t.ttcCum,
+                retCum: t.retCum, exCum: t.exCum, act: t.act, net: t.net, inv: v.inv };
+    rec.inv.n = last.n;
+    var S = fx_storeRead_();
+    fx_storeWrite_(S.sh, last.row, [last.id, P.id, 'sit', rec.n, rec.ts], rec);
+    fx_cfgPut_(P, cfg);
+    return { n: rec.n };
+  });
+}
+
 /* ===== adaptations locales de la facturation ===== */
 fx_guard_=function(){};   // pas de mot de passe dans l'application de bureau
 fx_today_=function(){ return new Date().toLocaleDateString('sv'); };
@@ -1791,7 +1831,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const noYet=()=>{throw new Error('هذه الوظيفة تأتي في الدفعة 3')};
 const API={apiList,apiSave,apiDelete,apiAddReal,apiDelReal,apiSetRealItem,apiSetRealBloc,apiAddTransfer,apiDelTransfer,apiAddIncrease,apiDelIncrease,chantierLocations,
  apiListOrders:()=>[], apiCreateOrder:noYet, apiDeleteOrder:noYet,
- fx_api_open,fx_api_sits,fx_api_calc,fx_api_saveCfg,fx_api_saveSituation,fx_api_getSituation,fx_api_deleteLast,fx_api_reportAll,
+ fx_api_open,fx_api_sits,fx_api_calc,fx_api_saveCfg,fx_api_saveSituation,fx_api_getSituation,fx_api_deleteLast,fx_api_reportAll,fx_api_loadLast,fx_api_calcEdit,fx_api_updateLast,
  apiGetPause:()=>{try{return localStorage.getItem(PKEY)==='1'}catch(e){return false}},
  apiSetPause:f=>{localStorage.setItem(PKEY,f?'1':'0');return {ok:true,paused:!!f}},
  apiPrintPdf:d=>{const h='<!doctype html><meta charset="utf-8"><title>'+esc(d.fileName||d.title)+'</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial}table{border-collapse:collapse;margin:auto}td{border:1px solid #000;padding:3px 6px;text-align:center;font-size:'+(d.rows[0].length<=12?'13px':'9px')+'}</style><h3>'+esc(d.title)+'</h3><table>'+d.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table><script>onload=()=>print()<\/script>';

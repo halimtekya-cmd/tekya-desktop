@@ -1,11 +1,14 @@
-/* TEKYA – FACTURATION (module injecté) : interface de facturation.
-   Le calcul est celui de Facturation.gs (intégré à tekya.html, fonctions fx_api_*), données dans la même base (fact).
-   PDF des situations : Documents\TEKYA\FACTURES\<CODE>\ ; rapport : Documents\TEKYA\FACTURES\RAPPORTS\ */
+/* TEKYA – FACTURATION : interface d'origine (facturation.html de Google Sheet), reprise telle quelle.
+   Adaptations locales : PDF enregistrés dans Documents\TEKYA\FACTURES (au lieu de Drive), aperçu et PDF
+   de la facture au format « programme » (MY.invHTML), modification de la dernière situation (fx_api_loadLast/calcEdit/updateLast). */
 (function () {
   'use strict';
   if (window.fxOpen) return;
   const X = window.tekyaX || null;
   const N = X ? X.N : null;
+
+  /* ===== facture au format du programme ===== */
+  const MY = (function () {
   const PH = ['Pose', 'Vitrage', 'Réglage', 'Réception'];
   const PHT = ['Montaj', 'Cam', 'Ayar', 'Teslim'];
   const EXL = {avance: 'Avance (remboursement)', assurance: 'Assurance', restauration: 'Restauration', penalite: 'Pénalité de retard', penaliteSec: 'Pénalité sécurité', magasin: 'Magasin'};
@@ -19,182 +22,6 @@
   const qtyTxt = n => (Math.round(n * 100) % 100 === 0 ? fmt(n, 0) : fmt(n, 2));
   const dmy = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s || ''); };
   const n2 = n => ('0' + Number(n)).slice(-2);
-  const call = (fn, ...a) => new Promise((res, rej) => {
-    google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e instanceof Error ? e : new Error(String(e && e.message ? e.message : e))))[fn]('', ...a);
-  });
-  const pdfStore = () => (N && N.get('fx-pdf')) || {};
-  const pdfRemember = (code, n, r) => { if (!N || !r || !r.path) return; const o = pdfStore(); (o[code] = o[code] || {})[n] = {path: r.path, url: r.url}; N.set('fx-pdf', o); };
-
-  /* ---------- styles ---------- */
-  const st = document.createElement('style');
-  st.textContent = "#fx-root{--bg:#10161c;--card:#18212a;--line:#2a3743;--tx:#e8eef3;--mut:#8fa1b0;--acc:#2fb8a4;--warn:#e0a23a;--bad:#e5645a}#fx-root *{box-sizing:border-box}#fx-root{margin:0;position:fixed;inset:0;z-index:99999;overflow:auto;direction:ltr;text-align:left;background:var(--bg);color:var(--tx);font:17px/1.5 \"Segoe UI\",Tahoma,Arial,sans-serif}#fx-root header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}#fx-root header h1{font-size:19px;margin:0 0 0 auto;color:var(--acc)}#fx-root main{max-width:1250px;margin:0 auto;padding:14px}#fx-root.busy main{pointer-events:none;opacity:.6}#fx-root section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}#fx-root h2{font-size:19px;margin:0 0 10px;color:var(--acc)}#fx-root label{display:block;font-size:14px;color:var(--mut);margin-bottom:3px}#fx-root input,#fx-root select,#fx-root textarea,#fx-root button{font:inherit;color:var(--tx);background:#0d1318;border:1px solid var(--line);border-radius:7px;padding:7px 9px}#fx-root input[type=number]{direction:ltr;text-align:right}#fx-root input[type=checkbox]{width:18px;height:18px;padding:0}#fx-root button{cursor:pointer;background:#1d2a34}#fx-root button.pri{background:var(--acc);color:#07201c;border-color:var(--acc);font-weight:600}#fx-root button.bad{border-color:var(--bad);color:var(--bad)}#fx-root button:disabled{opacity:.5;cursor:default}#fx-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#fx-root .grid input:not([type=checkbox]),#fx-root .grid textarea,#fx-root .grid select{width:100%}#fx-root .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}#fx-root .wrap{overflow:auto}#fx-root table{border-collapse:collapse;width:100%;font-size:15px}#fx-root th,#fx-root td{border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}#fx-root th{background:#1d2a34;color:var(--mut);font-weight:600}#fx-root td.l{text-align:left}#fx-root td.n{direction:ltr}#fx-root td input:not([type=checkbox]){width:110px;padding:5px 7px}#fx-root .warn{background:#2a2312;border:1px solid var(--warn);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:15px}#fx-root .err{background:#2a1513;border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:15px}#fx-root .warn div,#fx-root .err div{margin:2px 0}#fx-root .pill{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut);font-size:14px}#fx-root .ok{color:var(--acc)}#fx-root .bd{color:var(--bad)}#fx-root .hint{color:var(--mut);font-size:15px;margin-bottom:8px}#fx-root .info{display:flex;flex-wrap:wrap;gap:16px;color:var(--mut);font-size:15px;margin-top:10px}#fx_msg{color:var(--mut);font-size:15px}#fx_invoice{background:#fff;color:#111;border-radius:6px;padding:22px;direction:ltr;font-family:Arial,Helvetica,sans-serif;font-size:14.5px;line-height:1.4}#fx_invoice table{font-size:14px;margin-bottom:10px}#fx_invoice th{background:#e9eef2;color:#111}#fx_invoice th,#fx_invoice td{border:1px solid #999}#fx_invoice .hd{display:flex;justify-content:space-between;gap:20px;margin-bottom:12px}#fx_invoice .hd div{white-space:pre-wrap;flex:1}#fx_invoice h3{text-align:center;margin:10px 0;font-size:16px}#fx_invoice .tot td{font-weight:bold}#fx_invoice .page{margin-bottom:26px}#fx_invoice .ttl{text-align:center;font-weight:bold;font-size:16px;border:1px solid #111;padding:5px;margin-bottom:8px}#fx_invoice .hd2{display:flex;gap:16px;margin-bottom:8px}#fx_invoice .hd2>div{flex:1;white-space:pre-wrap}#fx_invoice .big{font-weight:bold;font-size:17px;margin-bottom:6px}#fx_invoice .sec th{background:#d7dee4;text-align:left}#fx_invoice .sig td{height:70px;vertical-align:top;font-weight:bold;text-align:center;width:33%}#fx_invoice .r{text-align:right}#fx_invoice thead{display:table-header-group}#fx_invoice tr{page-break-inside:avoid}#fx_invoice .sm table{font-size:12px}#fx_invoice .sm th,#fx_invoice .sm td{padding:3px 4px}#fx_invoice .rep h4{margin:12px 0 3px;font-size:13px}#fx_invoice .rep p{margin:2px 0}#fx-root .draft{color:#c0392b;font-weight:bold;text-align:center}" + `
-#fx-root .sp{flex:1}
-#fx-root .fxh{color:var(--mut);font-size:15px;margin-bottom:8px}
-#fx-root th:first-child,#fx-root td:first-child{position:static;background:inherit;text-align:center;font-weight:inherit}
-#fx-root th:first-child{background:#1d2a34}
-#fx_invoice th:first-child{background:#e9eef2}
-#fx-root .ex td{background:#121b22}
-#fx-root .ex table th,#fx-root .ex table td{font-size:13px;padding:3px 5px}
-#fx-root .tag{font-size:13px;color:var(--mut)}
-#fx-root tr.cur td{background:#14302b}
-#fx-root .mini{padding:3px 8px;font-size:14px}
-#fx-root textarea{width:100%;min-height:64px}
-#fx-root .big2{font-size:20px;font-weight:700;color:var(--acc)}
-#fx_invoice .co{font-weight:normal;font-size:12px;margin-top:4px}
-`;
-  document.head.appendChild(st);
-
-  /* ---------- état ---------- */
-  let F = null, root = null, timer = null;
-
-  function close() { if (root) root.remove(); root = null; F = null; document.body.style.overflow = ''; }
-  function busy(on) { if (root) root.classList.toggle('busy', !!on); }
-  function msg(t, cls) { const m = root && root.querySelector('#fx_msg'); if (m) { m.textContent = t || ''; m.className = cls || ''; } }
-
-  function shell(title) {
-    close();
-    root = document.createElement('div');
-    root.id = 'fx-root';
-    root.innerHTML = `<header><button type="button" data-fx="close">✕ Fermer</button><span id="fx_msg"></span><h1>${esc(title)}</h1></header><main></main>`;
-    document.body.appendChild(root);
-    document.body.style.overflow = 'hidden';
-    root.addEventListener('click', onClick);
-    root.addEventListener('input', onInput);
-    root.addEventListener('change', onInput);
-    return root.querySelector('main');
-  }
-
-  /* ---------- ouverture d'un projet ---------- */
-  window.fxOpen = async function (code, name) {
-    const main = shell('Facturation · ' + code);
-    main.innerHTML = '<section>Chargement…</section>';
-    try {
-      const o = await call('fx_api_open', code);
-      F = {code, name, cfg: o.cfg, sits: o.sits || [], st: null, calc: null, open: {}, view: null};
-      await recalc();
-    } catch (e) { main.innerHTML = `<section><div class="err">${esc(e.message)}</div></section>`; }
-  };
-
-  async function recalc() {
-    if (!F) return;
-    busy(true);
-    try {
-      readForm();
-      const v = await call('fx_api_calc', F.code, F.cfg, F.st);
-      F.calc = v; F.st = v.st;
-      render();
-    } catch (e) { msg(e.message, 'bd'); }
-    finally { busy(false); }
-  }
-  const later = () => { clearTimeout(timer); timer = setTimeout(recalc, 450); };
-
-  /* ---------- lecture du formulaire vers F.cfg / F.st ---------- */
-  function readForm() {
-    if (!root || !F || !F.calc) return;
-    const c = F.cfg, s = F.st;
-    root.querySelectorAll('[data-c]').forEach(el => {
-      const k = el.dataset.c;
-      if (k.startsWith('pct')) c.pct[+k.slice(3)] = el.value;
-      else c[k] = el.value;
-    });
-    root.querySelectorAll('[data-ref]').forEach(el => { c.ref[el.dataset.ref] = el.value; });
-    root.querySelectorAll('[data-fix]').forEach(el => { c.fixed[el.dataset.fix] = el.value; });
-    c.logs = {};
-    root.querySelectorAll('[data-logs]').forEach(el => { if (num(el.value) > 0 && String(el.value).trim() !== '') c.logs[el.dataset.logs] = num(el.value); });
-    if (!s) return;   /* nouvelle situation : état recalculé par le serveur */
-    root.querySelectorAll('[data-s]').forEach(el => {
-      const k = el.dataset.s;
-      if (k === 'date') s.date = el.value; else if (k === 'supp') s.supp = el.value; else if (k === 'recover') s.recover = el.checked ? 1 : 0;
-    });
-    root.querySelectorAll('[data-ex]').forEach(el => { s.ex[el.dataset.ex] = el.value; });
-    root.querySelectorAll('[data-ph]').forEach(el => { const [b, k] = el.dataset.ph.split(':').map(Number); s.blocks[b].ph[k] = el.checked ? 1 : 0; });
-    root.querySelectorAll('[data-off]').forEach(el => { const [b, k, i] = el.dataset.off.split(':').map(Number); s.blocks[b].off[k][i] = el.checked ? 0 : 1; });
-  }
-
-  /* ---------- rendu ---------- */
-  function render() {
-    const v = F.calc, c = F.cfg, s = F.st, main = root.querySelector('main');
-    const y = root.scrollTop;
-    const inp = (k, val, lbl, type) => `<div><label>${lbl}</label><input ${type === 'n' ? 'type="number" step="any"' : ''} data-c="${k}" value="${esc(val)}"></div>`;
-    const h = [];
-
-    /* messages */
-    if (v.errors.length) h.push('<div class="err">' + v.errors.map(e => '<div>⛔ ' + esc(e) + '</div>').join('') + '</div>');
-    if (v.warnings.length) h.push('<div class="warn">' + Array.from(new Set(v.warnings)).slice(0, 15).map(e => '<div>⚠ ' + esc(e) + '</div>').join('') + '</div>');
-
-    /* réglages */
-    h.push(`<section><h2>Réglages du projet — ${esc(F.name || '')} (${esc(F.code)})</h2><div class="grid">
-      ${inp('nb', c.nb, 'Nombre de logements', 'n')}${inp('prix', c.prix, 'Valeur d\'un logement TTC (DA)', 'n')}
-      ${inp('tva', c.tva, 'TVA %', 'n')}${inp('ret', c.ret, 'Retenue de garantie %', 'n')}
-      ${PH.map((p, k) => inp('pct' + k, c.pct[k], p + ' %', 'n')).join('')}
-      ${inp('logItem', c.logItem, 'Élément de référence logements', '')}${inp('logDiv', c.logDiv, 'Nombre par logement', 'n')}
-    </div><div class="grid" style="margin-top:10px">
-      <div style="grid-column:1/-1"><label>Titre</label><input data-c="titre" value="${esc(c.titre)}" style="width:100%"></div>
-      <div><label>Émetteur (sous-traitant)</label><textarea data-c="emetteur">${esc(c.emetteur)}</textarea></div>
-      <div><label>Client</label><textarea data-c="client">${esc(c.client)}</textarea></div>
-      <div><label>Signature (Le Sous-traitant)</label><textarea data-c="sig">${esc(c.sig == null ? '' : c.sig)}</textarea></div>
-    </div>
-    <div class="info"><span>Valeur TTC : <b class="ok">${money(v.value.ttc)}</b></span><span>Valeur HT : <b>${money(v.value.ht)}</b></span>
-      <span>Somme des éléments HT : <b>${money(v.value.sumHT)}</b></span><span>Pose restante à répartir : <b>${fmt(v.value.restPose, 4)} %</b></span>
-      <span>PROPOSER : ${esc(v.source)} · REALISER : ${esc(v.srcReal)}</span></div>
-    <div class="wrap" style="margin-top:10px"><table><thead><tr><th>Élément</th><th>Membres</th><th>Dim.</th><th>Qté PROPOSER</th><th>Prix de référence</th><th>Part fixe Pose %</th>
-      <th>Part %</th><th>Poids %</th><th>Prix pièce HT</th><th>Prix pièce TTC</th><th>Valeur HT</th></tr></thead><tbody>
-      ${v.groups.map(g => `<tr><td class="l"><b>${esc(g.short)}</b></td><td class="l">${esc(g.members.join(' + '))}</td><td>${esc(g.dim || '')}</td><td>${qtyTxt(g.qtot)}</td>
-        <td><input type="number" step="any" data-ref="${esc(g.key)}" value="${esc(g.ref)}"></td><td><input type="number" step="any" data-fix="${esc(g.key)}" value="${esc(g.fixed)}"></td>
-        <td>${fmt(g.part, 4)}</td><td>${fmt(g.w, 4)}</td><td class="n">${money(g.priceHT)}</td><td class="n">${money(g.priceTTC)}</td><td class="n">${money(g.valHT)}</td></tr>`).join('')}
-      </tbody></table></div>
-    <div class="row"><button type="button" data-fx="savecfg">Enregistrer les réglages</button><span class="tag">Les réglages sont aussi enregistrés avec chaque situation.</span></div></section>`);
-
-    /* situation */
-    const prevTxt = v.prevN ? 'précédente : N° ' + n2(v.prevN) : 'première situation';
-    h.push(`<section><h2>Situation N° ${n2(v.nextN)} <span class="pill">${prevTxt}</span></h2>
-    <div class="fxh">Cochez les phases à facturer pour chaque bloc. « Exclusions » permet de retirer certains éléments d'une phase pour un bloc.</div>
-    <div class="grid"><div><label>Date</label><input type="date" data-s="date" value="${esc(s.date)}"></div>
-      <div><label>Travaux supplémentaires / ajustement (cumul HT)</label><input type="number" step="any" data-s="supp" value="${esc(s.supp)}"></div>
-      ${EXK.map(k => `<div><label>${EXL[k]} (cette situation)</label><input type="number" step="any" data-ex="${k}" value="${esc(s.ex[k])}"></div>`).join('')}
-      <div><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;color:var(--tx)"><input type="checkbox" data-s="recover" ${s.recover ? 'checked' : ''}> Récupérer la retenue de garantie</label></div>
-    </div>
-    <div class="wrap" style="margin-top:10px"><table><thead><tr><th>Bloc</th><th>Logements</th>
-      ${PH.map((p, k) => `<th>${p}<br><span class="tag">${fmt(c.pct[k], 0)} %</span><br><input type="checkbox" data-allph="${k}" title="Tous les blocs"></th>`).join('')}
-      <th>% facturé</th><th>Montant cumulé HT</th><th></th></tr></thead><tbody>
-      ${v.blocks.map((bk, b) => {
-        const exc = bk.off.reduce((a, r) => a + r.reduce((x, y) => x + y, 0), 0);
-        let r = `<tr class="${F.open[b] ? 'cur' : ''}"><td><b>${bk.n}</b>${bk.has ? '' : ' <span class="tag">(vide)</span>'}</td>
-          <td><input type="number" step="any" data-logs="${bk.n}" value="${c.logs && c.logs[String(bk.n)] ? esc(c.logs[String(bk.n)]) : ''}" placeholder="${fmt(bk.logsAuto, 0)}" style="width:80px"></td>
-          ${PH.map((_, k) => `<td><input type="checkbox" data-ph="${b}:${k}" ${bk.ph[k] ? 'checked' : ''}></td>`).join('')}
-          <td>${fmt(bk.pct, 0)} %</td><td class="n">${money(bk.amt)}</td>
-          <td><button type="button" class="mini" data-fx="exc" data-b="${b}">Exclusions${exc ? ' (' + exc + ')' : ''}</button></td></tr>`;
-        if (F.open[b]) {
-          r += `<tr class="ex"><td colspan="${PH.length + 5}"><div class="wrap"><table><thead><tr><th>Phase</th>${v.items.map(it => `<th>${esc(it.short)}<br><span class="tag">R ${qtyTxt(bk.real[v.items.indexOf(it)] || 0)} / P ${qtyTxt(bk.prop[v.items.indexOf(it)] || 0)}</span></th>`).join('')}</tr></thead><tbody>
-            ${PH.map((p, k) => `<tr><td class="l">${p}</td>${v.items.map((_, i) => `<td><input type="checkbox" data-off="${b}:${k}:${i}" ${bk.off[k][i] ? '' : 'checked'}></td>`).join('')}</tr>`).join('')}
-            </tbody></table></div><div class="tag">Case cochée = facturée · décochée = exclue pour ce bloc.</div></td></tr>`;
-        }
-        return r;
-      }).join('')}
-      </tbody></table></div>
-    <div class="info"><span>Production cumulée HT : <b>${money(v.totals.cum)}</b></span><span>Précédent : <b>${money(v.totals.prevCum)}</b></span>
-      <span>Cette situation HT : <b class="${v.totals.act < 0 ? 'bd' : 'ok'}">${money(v.totals.act)}</b></span><span>Net à payer : <b class="big2">${money(v.totals.net)}</b></span></div>
-    <div class="row"><button type="button" class="pri" data-fx="save" ${v.errors.length ? 'disabled' : ''}>Enregistrer la situation N° ${n2(v.nextN)} + PDF</button>
-      <button type="button" data-fx="draftpdf">Aperçu PDF (brouillon)</button></div></section>`);
-
-    /* situations enregistrées */
-    h.push(`<section><h2>Situations enregistrées</h2>${F.sits.length ? `<div class="wrap"><table><thead><tr><th>N°</th><th>Date</th><th>Situation HT</th><th>Net à payer</th><th></th></tr></thead><tbody>
-      ${F.sits.map((x, j) => `<tr class="${F.view === x.id ? 'cur' : ''}"><td><b>${n2(x.n)}</b></td><td>${dmy(x.date)}</td><td class="n">${money(x.act)}</td><td class="n">${money(x.net)}</td>
-        <td><button type="button" class="mini" data-fx="view" data-id="${esc(x.id)}">Voir</button> <button type="button" class="mini" data-fx="pdf" data-id="${esc(x.id)}">PDF</button>
-        ${j === F.sits.length - 1 ? ` <button type="button" class="mini bad" data-fx="dellast">Supprimer</button>` : ''}</td></tr>`).join('')}
-      </tbody></table></div>` : '<div class="fxh">Aucune situation pour ce projet.</div>'}</section>`);
-
-    /* aperçu de la facture */
-    h.push(`<section><h2>${F.viewInv ? 'Situation N° ' + n2(F.viewInv.n) + ' (enregistrée)' : 'Aperçu de la situation N° ' + n2(v.nextN) + ' (non enregistrée)'}</h2>
-      ${F.viewInv ? '<div class="row" style="margin:0 0 10px"><button type="button" data-fx="unview">Revenir à l\'aperçu en cours</button></div>' : ''}
-      ${frame(pdfDoc(invHTML(F.viewInv || v.inv, !F.viewInv, gw()), PDF_CSS + SCREEN_CSS, ''))}</section>`);
-
-    main.innerHTML = h.join('');
-    fitFrames();
-    root.scrollTop = y;
-    msg('');
-  }
-
   /* ---------- montant en lettres (français) ---------- */
   const U = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
   const T = {2: 'vingt', 3: 'trente', 4: 'quarante', 5: 'cinquante', 6: 'soixante'};
@@ -369,144 +196,650 @@
     'thead{display:table-header-group}tr{page-break-inside:avoid}.draft{color:#c0392b;font-weight:bold;text-align:center;margin-bottom:6px}';
 
   const SCREEN_CSS = '@media screen{body{padding:16px;background:#fff}.page{border-bottom:3px dashed #bbb;padding-bottom:16px;margin-bottom:16px}.page:last-child{border:none}}';
-  const frame = doc => `<iframe class="fxf" style="width:100%;border:0;border-radius:6px;background:#fff;min-height:300px" srcdoc="${esc(doc)}"></iframe>`;
-  function fitFrames() {
-    root && root.querySelectorAll('iframe.fxf').forEach(f => {
-      const fit = () => { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 8) + 'px'; } catch (e) { f.style.height = '1200px'; } };
-      f.addEventListener('load', fit); fit();
-    });
-  }
-  /* poids (%) de chaque élément, pour les anciennes situations qui ne l'ont pas enregistré */
-  function gw() {
-    const o = {};
-    if (F && F.calc) F.calc.groups.forEach(g => g.members.forEach(m => { o[m] = g.w; o[F.code + '-' + m] = g.w; }));
-    return o;
-  }
   const pdfDoc = (body, css, title) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${body}</body></html>`;
 
-  async function makePdf(inv, draft) {
-    if (!N) throw new Error('Module de stockage indisponible');
-    const pre = inv.code + ' - Situation ' + n2(inv.n) + ' - ';
-    const name = draft ? inv.code + ' - BROUILLON Situation ' + n2(inv.n) : pre + inv.date;
-    const r = await N.pdf(pdfDoc(invHTML(inv, draft, gw()), PDF_CSS, name), inv.code, name, {root: 'FACTURES', replacePrefix: draft ? inv.code + ' - BROUILLON' : pre});
-    if (!draft) pdfRemember(inv.code, inv.n, r);
-    if (r && r.url) window.open(r.url, '_blank');
-    return r;
-  }
+    return {invHTML, PDF_CSS, SCREEN_CSS, pdfDoc, n2};
+  })();
 
-  /* ---------- événements ---------- */
-  function onInput(e) {
-    const el = e.target;
-    if (!F || !F.calc) return;
-    if (el.dataset.allph != null && e.type === 'change') {
-      const k = el.dataset.allph;
-      root.querySelectorAll(`[data-ph$=":${k}"]`).forEach(x => { x.checked = el.checked; });
-      later(); return;
-    }
-    if (el.matches('[data-c],[data-ref],[data-fix],[data-logs],[data-s],[data-ex],[data-ph],[data-off]')) {
-      if (el.type === 'checkbox' || el.type === 'date') { if (e.type === 'change') later(); }
-      else if (e.type === 'input') later();
-    }
-  }
+  /* ===== styles + page d'origine ===== */
+  const EXTRA_CSS = '\n#fx_invoice iframe.fxf{display:block;width:100%;border:0;background:#fff;min-height:300px}\n#fx_invoice.fxif{padding:0}\n#fx-root th:first-child,#fx-root td:first-child{position:static;background:inherit;text-align:center;font-weight:inherit}\n#fx-root th:first-child{background:#1d2a34}\n#fx-root td.l{text-align:left}';
+  const st = document.createElement('style');
+  st.id = 'fx-style';
+  st.textContent = "\n#fx-root{--bg:#10161c;--card:#18212a;--line:#2a3743;--tx:#e8eef3;--mut:#8fa1b0;--acc:#2fb8a4;--warn:#e0a23a;--bad:#e5645a}#fx-root *{box-sizing:border-box}#fx-root{margin:0;position:fixed;inset:0;z-index:99999;overflow:auto;direction:ltr;text-align:left;background:var(--bg);color:var(--tx);font:17px/1.5 \"Segoe UI\",Tahoma,Arial,sans-serif}#fx-root header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}#fx-root header h1{font-size:19px;margin:0 0 0 auto;color:var(--acc)}#fx-root main{max-width:1250px;margin:0 auto;padding:14px}#fx-root.busy main{pointer-events:none;opacity:.6}#fx-root section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}#fx-root h2{font-size:19px;margin:0 0 10px;color:var(--acc)}#fx-root label{display:block;font-size:14px;color:var(--mut);margin-bottom:3px}#fx-root input,#fx-root select,#fx-root textarea,#fx-root button{font:inherit;color:var(--tx);background:#0d1318;border:1px solid var(--line);border-radius:7px;padding:7px 9px}#fx-root input[type=number]{direction:ltr;text-align:right}#fx-root input[type=checkbox]{width:18px;height:18px;padding:0}#fx-root button{cursor:pointer;background:#1d2a34}#fx-root button.pri{background:var(--acc);color:#07201c;border-color:var(--acc);font-weight:600}#fx-root button.bad{border-color:var(--bad);color:var(--bad)}#fx-root button:disabled{opacity:.5;cursor:default}#fx-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#fx-root .grid input:not([type=checkbox]),#fx-root .grid textarea,#fx-root .grid select{width:100%}#fx-root .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}#fx-root .wrap{overflow:auto}#fx-root table{border-collapse:collapse;width:100%;font-size:15px}#fx-root th,#fx-root td{border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}#fx-root th{background:#1d2a34;color:var(--mut);font-weight:600}#fx-root td.l{text-align:left}#fx-root td.n{direction:ltr}#fx-root td input:not([type=checkbox]){width:110px;padding:5px 7px}#fx-root .warn{background:#2a2312;border:1px solid var(--warn);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:15px}#fx-root .err{background:#2a1513;border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:15px}#fx-root .warn div,#fx-root .err div{margin:2px 0}#fx-root .pill{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut);font-size:14px}#fx-root .ok{color:var(--acc)}#fx-root .bd{color:var(--bad)}#fx-root .hint{color:var(--mut);font-size:15px;margin-bottom:8px}#fx-root .info{display:flex;flex-wrap:wrap;gap:16px;color:var(--mut);font-size:15px;margin-top:10px}#fx_msg{color:var(--mut);font-size:15px}#fx_invoice{background:#fff;color:#111;border-radius:6px;padding:22px;direction:ltr;font-family:Arial,Helvetica,sans-serif;font-size:14.5px;line-height:1.4}#fx_invoice table{font-size:14px;margin-bottom:10px}#fx_invoice th{background:#e9eef2;color:#111}#fx_invoice th,#fx_invoice td{border:1px solid #999}#fx_invoice .hd{display:flex;justify-content:space-between;gap:20px;margin-bottom:12px}#fx_invoice .hd div{white-space:pre-wrap;flex:1}#fx_invoice h3{text-align:center;margin:10px 0;font-size:16px}#fx_invoice .tot td{font-weight:bold}#fx_invoice .page{margin-bottom:26px}#fx_invoice .ttl{text-align:center;font-weight:bold;font-size:16px;border:1px solid #111;padding:5px;margin-bottom:8px}#fx_invoice .hd2{display:flex;gap:16px;margin-bottom:8px}#fx_invoice .hd2>div{flex:1;white-space:pre-wrap}#fx_invoice .big{font-weight:bold;font-size:17px;margin-bottom:6px}#fx_invoice .sec th{background:#d7dee4;text-align:left}#fx_invoice .sig td{height:70px;vertical-align:top;font-weight:bold;text-align:center;width:33%}#fx_invoice .r{text-align:right}#fx_invoice thead{display:table-header-group}#fx_invoice tr{page-break-inside:avoid}#fx_invoice .sm table{font-size:12px}#fx_invoice .sm th,#fx_invoice .sm td{padding:3px 4px}#fx_invoice .rep h4{margin:12px 0 3px;font-size:13px}#fx_invoice .rep p{margin:2px 0}#fx-root .draft{color:#c0392b;font-weight:bold;text-align:center}\n\n#fx_invoice table{width:100%;table-layout:auto}\n#fx_invoice td,#fx_invoice th{white-space:normal;word-break:normal}\n#fx_invoice td.r{white-space:nowrap}\n#fx-root tr.bdone>td{background:#14352f}\n#fx-root tr.bfull>td{background:#1b5a4c}\n#fx-root td.rdone{color:#7ff0dc;font-weight:700}\n#fx-root .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:6px 0}\n#fx-root .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}\n#fx-root[hidden]{display:none}\n#fx-root .row .noprint{margin:0}\n#fx_invoice .ttl .co{font-weight:normal;font-size:13px;white-space:pre-wrap;margin-top:5px;padding-top:5px;border-top:1px solid #999;line-height:1.45}\n@media print{\n  @page{size:A4 portrait;margin:0}\n  html.fx-open,body.fx-open{height:auto!important;overflow:visible!important;background:#fff!important}\n  body.fx-open > *:not(#fx-root){display:none!important}\n  #fx-root{position:static!important;overflow:visible!important;background:#fff!important;color:#111}\n  #fx-root .noprint,#fx-root header{display:none!important}\n  #fx-root main{padding:0;max-width:none}\n  #fx-root section.inv{border:0;padding:0;background:#fff}\n  #fx_invoice{padding:0}\n  #fx_invoice .page{page-break-after:always;padding:12mm;margin:0}\n  #fx_invoice .page:last-child{page-break-after:auto}\n}\n\n" + EXTRA_CSS;
+  document.head.appendChild(st);
+  const holder = document.createElement('div');
+  holder.innerHTML = "<div id=\"fx-root\" hidden>\n<header class=\"noprint\">\n  <button id=\"fx_btnClose\">\u2190 Retour</button>\n  <span id=\"fx_msg\"></span>\n  <h1>FACTURATION <span class=\"pill\" id=\"fx_fxTitle\"></span></h1>\n</header>\n<main>\n<div id=\"fx_warns\" class=\"noprint\"></div>\n\n<section class=\"noprint\" id=\"fx_secCfg\" hidden>\n  <h2>1) Valeur du projet et phases</h2>\n  <div class=\"grid\">\n    <div><label>Nombre de logements</label><input id=\"fx_nb\" type=\"number\" min=\"0\"></div>\n    <div><label>Valeur du logement (DA TTC)</label><input id=\"fx_prix\" type=\"number\" min=\"0\"></div>\n    <div><label>TVA %</label><input id=\"fx_tva\" type=\"number\" step=\"0.01\"></div>\n    <div><label>Retenue de garantie % (sur le cumul TTC)</label><input id=\"fx_ret\" type=\"number\" step=\"0.01\"></div>\n    <div><label>\u00c9l\u00e9ment de r\u00e9f\u00e9rence (nb de logements par bloc)</label><select id=\"fx_logItem\"></select></div>\n    <div><label>Quantit\u00e9 de cet \u00e9l\u00e9ment par logement</label><input id=\"fx_logDiv\" type=\"number\" step=\"any\" min=\"0\"></div>\n  </div>\n  <div class=\"wrap\" style=\"margin-top:10px\"><table id=\"fx_tPh\"></table></div>\n  <div class=\"grid\" style=\"margin-top:10px\">\n    <div style=\"grid-column:1/-1\"><label>Titre de la facture</label><input id=\"fx_titre\"></div>\n    <div><label>\u00c9metteur (raison sociale, adresse, RC, NIF, AI, NIS, RIB)</label><textarea id=\"fx_emetteur\" rows=\"5\"></textarea></div>\n    <div><label>Doit au (client : raison sociale, adresse, RC, NIF, NIS, RIB)</label><textarea id=\"fx_client\" rows=\"5\"></textarea></div>\n    <div><label>Signature (cachet de la facture)</label><textarea id=\"fx_sig\" rows=\"5\"></textarea></div>\n  </div>\n  <div id=\"fx_valInfo\" class=\"info\"></div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secEl\" hidden>\n  <h2>2) \u00c9l\u00e9ments : prix de r\u00e9f\u00e9rence et poids dans le projet</h2>\n  <div class=\"hint\">\n    Saisissez un <b>prix de r\u00e9f\u00e9rence</b> par pi\u00e8ce (seules les proportions comptent). Un \u00e9l\u00e9ment peut avoir une <b>part de Pose fixe</b> (% de la valeur du projet, ex. F1 = 30) ;\n    le reste de la Pose est r\u00e9parti entre les autres \u00e9l\u00e9ments selon (prix de r\u00e9f\u00e9rence \u00d7 quantit\u00e9). Le programme en d\u00e9duit le poids, la valeur et le prix complet de chaque pi\u00e8ce.\n    Les \u00e9l\u00e9ments D/G d'un m\u00eame mod\u00e8le forment un seul \u00e9l\u00e9ment.\n  </div>\n  <div class=\"wrap\"><table id=\"fx_tEl\"></table></div>\n  <div class=\"row\">\n    <button id=\"fx_btnCalc\" class=\"pri\">Calculer</button>\n    <button id=\"fx_btnSaveCfg\">Enregistrer les r\u00e9glages</button>\n  </div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secBl\" hidden>\n  <h2>3) Phases termin\u00e9es par bloc (cumulatif)</h2>\n  <div class=\"hint\">\n    Cochez, pour chaque bloc, les phases termin\u00e9es \u00e0 ce jour. La quantit\u00e9 factur\u00e9e est celle du tableau <b>REALISER</b> du bloc. Montant d'une case = quantit\u00e9 REALISER \u00d7 prix de la pi\u00e8ce \u00d7 % de la phase.\n    Le bouton \u00ab \u00c9l\u00e9ments \u00bb ouvre la grille \u00e9l\u00e9ments \u00d7 phases du bloc pour exclure certains \u00e9l\u00e9ments ; \u00ab Tous les blocs \u00bb applique un choix \u00e0 l'ensemble des blocs. Situation = cumul \u2212 situation pr\u00e9c\u00e9dente.\n  </div>\n  <label><input type=\"checkbox\" id=\"fx_showAll\" style=\"margin-right:6px\"> Afficher tous les blocs</label>\n  <div class=\"legend\"><span><i style=\"background:#14352f;border:1px solid #2fb8a4\"></i>R\u00e9alis\u00e9 (REALISER &gt; 0)</span><span><i style=\"background:#1b5a4c;border:1px solid #2fb8a4\"></i>Complet (r\u00e9alis\u00e9 \u2265 propos\u00e9)</span></div>\n  <div class=\"row\">\n    <button id=\"fx_btnMaster\" onclick=\"FX.togMaster()\">Tous les blocs : \u00e9l\u00e9ments \u00d7 phases</button>\n    <button id=\"fx_btnCalc2\" class=\"pri\" onclick=\"FX.calc(false)\">Calculer</button>\n    <span id=\"fx_dirty\" class=\"bd\"></span>\n  </div>\n  <div id=\"fx_master\" class=\"wrap\" style=\"margin-top:8px\"></div>\n  <div class=\"wrap\" style=\"margin-top:8px\"><table id=\"fx_tBl\"></table></div>\n  <div class=\"row\">\n    <button id=\"fx_btnApply\" class=\"pri\" onclick=\"FX.calc(false)\">Appliquer les modifications (calculer)</button>\n    <span id=\"fx_dirty2\" class=\"bd\"></span>\n  </div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secEx\" hidden>\n  <h2>4) Travaux suppl\u00e9mentaires et retenues de cette situation</h2>\n  <div class=\"grid\">\n    <div><label>Arr\u00eat\u00e9e au</label><input id=\"fx_arrete\" type=\"date\"></div>\n    <div><label>Travaux suppl\u00e9mentaires / ajustement (HT) \u2014 non report\u00e9 \u00e0 la situation suivante</label><input id=\"fx_supp\" type=\"number\" step=\"any\"></div>\n    <div><label>Avance</label><input id=\"fx_ex_avance\" type=\"number\" step=\"any\"></div>\n    <div><label>Assurance</label><input id=\"fx_ex_assurance\" type=\"number\" step=\"any\"></div>\n    <div><label>Restauration</label><input id=\"fx_ex_restauration\" type=\"number\" step=\"any\"></div>\n    <div><label>P\u00e9nalit\u00e9</label><input id=\"fx_ex_penalite\" type=\"number\" step=\"any\"></div>\n    <div><label>P\u00e9nalit\u00e9 s\u00e9curit\u00e9</label><input id=\"fx_ex_penaliteSec\" type=\"number\" step=\"any\"></div>\n    <div><label>Fourniture magasin</label><input id=\"fx_ex_magasin\" type=\"number\" step=\"any\"></div>\n  </div>\n  <div class=\"row\"><label style=\"margin:0\"><input type=\"checkbox\" id=\"fx_recover\" style=\"margin-right:6px\"> R\u00e9cup\u00e9rer la retenue de garantie (cumul ajout\u00e9 au net)</label></div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secSit\" hidden>\n  <h2>5) Situations</h2>\n  <div id=\"fx_editBar\" class=\"warn\" hidden></div>\n  <div class=\"row\" style=\"margin:0 0 8px\">\n    <button id=\"fx_btnSaveSit\" class=\"pri\">Enregistrer la nouvelle situation</button>\n    <button id=\"fx_btnEdit\">Modifier la derni\u00e8re situation</button>\n    <button id=\"fx_btnCancelEdit\" hidden>Annuler la modification</button>\n    <button id=\"fx_btnPrint\">Imprimer / PDF</button>\n    <button id=\"fx_btnPdf\">Enregistrer le PDF</button>\n    <button id=\"fx_btnDraft\">Afficher le brouillon</button>\n    <button id=\"fx_btnDelLast\" class=\"bad\">Supprimer la derni\u00e8re situation (essais)</button>\n  </div>\n  <div id=\"fx_sitList\" class=\"row\"></div>\n</section>\n\n<section class=\"inv\" id=\"fx_secInv\" hidden>\n  <div id=\"fx_invoice\"></div>\n</section>\n</main>\n</div>\n";
+  document.body.appendChild(holder.firstElementChild);
 
-  async function onClick(e) {
-    const b = e.target.closest('[data-fx]'); if (!b) return;
-    const a = b.dataset.fx;
-    if (a === 'close') { close(); return; }
-    if (!F) return;
-    try {
-      if (a === 'exc') { readForm(); const k = +b.dataset.b; F.open[k] = !F.open[k]; render(); return; }
-      if (a === 'unview') { F.viewInv = null; F.view = null; render(); return; }
-      busy(true);
-      if (a === 'savecfg') {
-        readForm(); F.cfg = await call('fx_api_saveCfg', F.code, F.cfg); await recalc(); msg('Réglages enregistrés', 'ok');
-      } else if (a === 'draftpdf') {
-        clearTimeout(timer); await recalc(); await makePdf(F.calc.inv, true);
-      } else if (a === 'save') {
-        clearTimeout(timer); await recalc();
-        if (F.calc.errors.length) throw new Error(F.calc.errors.join(' | '));
-        if (!confirm('Enregistrer la situation N° ' + n2(F.calc.nextN) + ' du ' + dmy(F.st.date) + ' ?\nNet à payer : ' + money(F.calc.totals.net) + ' DA')) return;
-        const r = await call('fx_api_saveSituation', F.code, F.cfg, F.st);
-        F.sits = await call('fx_api_sits', F.code);
-        const last = F.sits[F.sits.length - 1];
-        const inv = await call('fx_api_getSituation', F.code, last.id);
-        F.st = null; await recalc();
-        try { await makePdf(inv, false); msg('Situation N° ' + n2(r.n) + ' enregistrée · PDF dans Documents\\TEKYA\\FACTURES\\' + F.code, 'ok'); }
-        catch (e2) { msg('Situation enregistrée, mais PDF impossible : ' + e2.message, 'bd'); }
-      } else if (a === 'view') {
-        F.viewInv = await call('fx_api_getSituation', F.code, b.dataset.id); F.view = b.dataset.id; render();
-        const p = root.querySelector('iframe.fxf'); if (p) p.scrollIntoView({behavior: 'smooth'});
-      } else if (a === 'pdf') {
-        const inv = await call('fx_api_getSituation', F.code, b.dataset.id); await makePdf(inv, false);
-        msg('PDF enregistré dans Documents\\TEKYA\\FACTURES\\' + F.code, 'ok');
-      } else if (a === 'dellast') {
-        const last = F.sits[F.sits.length - 1];
-        if (!last || !confirm('Supprimer la situation N° ' + n2(last.n) + ' du ' + dmy(last.date) + ' ?\nCette action est définitive.')) return;
-        const n = await call('fx_api_deleteLast', F.code);
-        const o = pdfStore(), p = o[F.code] && o[F.code][n];
-        if (p && p.path && N) { try { await N.trash(p.path); } catch (e3) {} delete o[F.code][n]; N.set('fx-pdf', o); }
-        F.sits = await call('fx_api_sits', F.code); F.viewInv = null; F.view = null; F.st = null;
-        await recalc(); msg('Situation N° ' + n2(n) + ' supprimée', 'ok');
-      }
-    } catch (err) { msg(err.message, 'bd'); }
-    finally { busy(false); }
-  }
+  /* ===== script d'origine (adapté) ===== */
+  (function () {
 
-  /* ---------- rapport : tous les projets ---------- */
-  window.fxReportAll = async function () {
-    const main = shell('Rapport · tous les projets');
-    main.innerHTML = '<section>Chargement…</section>';
-    try {
-      const list = await call('fx_api_reportAll');
-      const rows = list.map(p => ({p}));
-      F = null;
-      const html = reportHTML(rows);
-      const RCSS = PDF_CSS.replace('A4 portrait;margin:10mm', 'A4 landscape;margin:8mm') + '.tr{font-weight:normal;font-size:8px}.ht{font-size:12px}';
-      main.innerHTML = `<section><div class="row" style="margin:0 0 10px"><button type="button" class="pri" id="fx_rpdf">PDF (A4 paysage)</button></div>${frame(pdfDoc(html, RCSS + SCREEN_CSS, ''))}</section>`;
-      fitFrames();
-      main.querySelector('#fx_rpdf').onclick = async () => {
-        try {
-          busy(true);
-          const name = 'RAPPORT PROJETS ' + new Date().toLocaleString('sv').slice(0, 16).replace(':', '');
-          const css = RCSS;
-          const r = await N.pdf(pdfDoc(html, css, name), 'RAPPORTS', name, {root: 'FACTURES', landscape: true});
-          if (r && r.url) window.open(r.url, '_blank');
-          msg('PDF enregistré dans Documents\\TEKYA\\FACTURES\\RAPPORTS', 'ok');
-        } catch (e) { msg(e.message, 'bd'); } finally { busy(false); }
-      };
-    } catch (e) { main.innerHTML = `<section><div class="err">${esc(e.message)}</div></section>`; }
+(function () {
+
+var S = { pw: '', code: '', cfg: null, st: null, view: null, sits: [], shown: null, busy: false, open: {}, masterOpen: false, dirty: false, edit: null };
+var PH = ['Pose', 'Vitrage', 'Réglage', 'Réception'];
+var EXK = ['avance', 'assurance', 'restauration', 'penalite', 'penaliteSec', 'magasin'];
+var SIGN = { role: 'Le Sous-traitant', co: 'SARL TEKYA ALUMINIUM PVC', resp: 'Responsable : AHMET AKOL' };   /* bloc signature + cachet (page 1 de la facture) */
+var EXL = { avance: 'AVANCE', assurance: 'ASSURANCE', restauration: 'RESTAURATION', penalite: 'PÉNALITÉ', penaliteSec: 'PÉNALITÉ SÉCURITÉ', magasin: 'FOURNITURE MAGASIN' };
+var $ = function (id) { return document.getElementById('fx_' + id); };
+function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fmt(x, d) { d = d == null ? 2 : d; return Number(x || 0).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function run_(fn, a) {
+  return new Promise(function (ok, ko) { google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn].apply(null, [S.pw].concat(a)); });
+}
+function call(fn) {
+  var a = Array.prototype.slice.call(arguments, 1);
+  return run_(fn, a).catch(function (e) {
+    if (e && /Mot de passe/.test(e.message || '')) { var p = prompt('Mot de passe facturation :'); if (p != null) { S.pw = p; return run_(fn, a); } }
+    throw e;
+  });
+}
+function msg(t, bad) { $('msg').textContent = t || ''; $('msg').className = bad ? 'bd' : ''; }
+function busy(on) {
+  S.busy = on; document.getElementById('fx-root').classList.toggle('busy', on);
+  ['btnCalc', 'btnCalc2', 'btnApply', 'btnSaveCfg', 'btnSaveSit', 'btnDelLast', 'btnPdf', 'btnEdit', 'btnCancelEdit'].forEach(function (i) { $(i).disabled = on; });
+  if (on) msg('… En cours');
+}
+function fail(e) { busy(false); msg((e && e.message) ? e.message : String(e), true); }
+
+/* ---------- ouverture / fermeture du module ---------- */
+function fxRoot() { return document.getElementById('fx-root'); }
+/* A4 paysage uniquement pour le rapport « tous projets » : feuille de style ajoutée en fin de <body> (donc prioritaire sur @page portrait), retirée ailleurs */
+function setLand_(on) {
+  var s = document.getElementById('fx_land');
+  if (on && !s) {
+    s = document.createElement('style'); s.id = 'fx_land';
+    s.textContent = '@media print{@page{size:A4 landscape;margin:0}#fx_invoice .page{padding:8mm 10mm}}';
+    document.body.appendChild(s);
+  } else if (!on && s) s.parentNode.removeChild(s);
+}
+window.fxOpen = function (code, name) {
+  setLand_(false);
+  if (!code) { alert('Aucun projet sélectionné.'); return; }
+  S.code = String(code); S.edit = null; S.cfg = null; S.view = null; S.st = null; S.shown = null; S.open = {}; S.masterOpen = false;
+  ['secCfg', 'secEl', 'secBl', 'secEx', 'secSit', 'secInv'].forEach(function (id) { $(id).hidden = true; });
+  $('invoice').innerHTML = ''; $('warns').innerHTML = '';
+  $('fxTitle').textContent = S.code + (name ? ' — ' + name : '');
+  fxRoot().hidden = false; fxRoot().scrollTop = 0;
+  document.body.classList.add('fx-open'); document.documentElement.classList.add('fx-open');
+  busy(true);
+  call('fx_api_open', S.code).then(function (r) {
+    S.cfg = r.cfg; S.sits = r.sits;
+    busy(false); calc(true);
+  }).catch(fail);
+};
+window.fxClose = function () {
+  setLand_(false);
+  S.edit = null;
+  fxRoot().hidden = true;
+  document.body.classList.remove('fx-open'); document.documentElement.classList.remove('fx-open');
+};
+$('btnClose').onclick = window.fxClose;
+
+/* ---------- calcul serveur ---------- */
+function calc(init, done) {
+  if (S.busy) return;
+  if (!init && S.view) readForm();
+  busy(true);
+  call(S.edit ? 'fx_api_calcEdit' : 'fx_api_calc', S.code, S.cfg, init ? null : S.st).then(function (v) {
+    S.view = v; S.cfg = v.cfg; S.st = v.st; S.shown = null;
+    busy(false); msg(''); fillAll();
+    if (done) done();
+  }).catch(fail);
+}
+$('btnCalc').onclick = function () { calc(false); };
+['nb', 'prix', 'tva', 'ret', 'logItem', 'logDiv', 'titre', 'emetteur', 'client', 'sig', 'arrete', 'supp', 'recover'].concat(EXK.map(function (k) { return 'ex_' + k; })).forEach(function (id) {
+  $(id).onchange = function () { calc(false); };
+});
+$('showAll').onchange = function () { renderBlocks(); };
+
+/* ---------- lecture du formulaire ---------- */
+function readForm() {
+  var v = S.view, c = S.cfg;
+  c.logItem = $('logItem').value; c.logDiv = $('logDiv').value;
+  c.nb = $('nb').value; c.prix = $('prix').value; c.tva = $('tva').value; c.ret = $('ret').value;
+  c.titre = $('titre').value; c.emetteur = $('emetteur').value; c.client = $('client').value; c.sig = $('sig').value;
+  c.pct = [0, 1, 2, 3].map(function (k) { return $('ph' + k).value; });
+  c.ref = {}; c.fixed = {};
+  v.groups.forEach(function (g, i) { c.ref[g.key] = $('ref' + i).value; c.fixed[g.key] = $('fix' + i).value; });
+  var st = S.st;
+  st.date = $('arrete').value; st.supp = $('supp').value; st.recover = $('recover').checked ? 1 : 0;
+  EXK.forEach(function (k) { st.ex[k] = $('ex_' + k).value; });
+  /* phases et éléments des blocs : modifiés localement dans S.st (setPh / setOff …) */
+}
+
+/* ---------- affichage ---------- */
+function fillAll() {
+  var v = S.view, c = v.cfg;
+  ['secCfg', 'secEl', 'secBl', 'secEx', 'secSit', 'secInv'].forEach(function (id) { $(id).hidden = false; });
+  $('nb').value = c.nb || ''; $('prix').value = c.prix; $('tva').value = c.tva; $('ret').value = c.ret;
+  $('titre').value = c.titre; $('emetteur').value = c.emetteur; $('client').value = c.client; $('sig').value = c.sig == null ? '' : c.sig;
+  $('logItem').innerHTML = '<option value="">— saisie manuelle —</option>' + v.items.map(function (it) { return '<option value="' + esc(it.short) + '">' + esc(it.short) + '</option>'; }).join('');
+  $('logItem').value = c.logItem || ''; $('logDiv').value = c.logDiv;
+  $('arrete').value = v.st.date; $('supp').value = v.st.supp || ''; $('recover').checked = !!v.st.recover;
+  EXK.forEach(function (x) { $('ex_' + x).value = v.st.ex[x] || ''; });
+  var w = '';
+  if (v.errors.length) w += '<div class="err"><b>À corriger avant d\'enregistrer une situation :</b>' + v.errors.map(function (e) { return '<div>✖ ' + esc(e) + '</div>'; }).join('') + '</div>';
+  if (v.warnings.length) w += '<div class="warn">' + v.warnings.map(function (e) { return '<div>⚠ ' + esc(e) + '</div>'; }).join('') + '</div>';
+  $('warns').innerHTML = w;
+  $('valInfo').innerHTML = '<span>Valeur TTC : <b>' + fmt(v.value.ttc) + '</b></span><span>Valeur HT : <b>' + fmt(v.value.ht) + '</b></span>' +
+    '<span class="' + (Math.abs(v.value.sumHT - v.value.ht) < 0.05 ? 'ok' : 'bd') + '">Somme des éléments HT : <b>' + fmt(v.value.sumHT) + '</b></span><span>PROPOSER : ' + esc(v.source) + '</span><span>REALISER : ' + esc(v.srcReal) + '</span>';
+  S.dirty = false; $('dirty').textContent = $('dirty2').textContent = '';
+  renderPh(); renderEl(); renderBlocks(); renderSits(); editUi();
+  renderInvoice(v.inv, true);
+}
+function renderPh() {
+  var c = S.view.cfg, tot = 0;
+  var h = '<tr><th>Phase</th><th>% de la valeur</th><th>Valeur HT</th></tr>';
+  PH.forEach(function (p, k) {
+    tot += Number(c.pct[k]) || 0;
+    h += '<tr><td><b>' + p + '</b></td><td><input id="fx_ph' + k + '" type="number" step="0.01" min="0" value="' + esc(c.pct[k]) + '" style="width:80px" onchange="FX.calc(false)"></td>' +
+      '<td class="n">' + fmt(S.view.value.ht * c.pct[k] / 100) + '</td></tr>';
+  });
+  h += '<tr><th>Total</th><th class="' + (Math.abs(tot - 100) > 0.001 ? 'bd' : 'ok') + '">' + fmt(tot, 2) + '</th><th>' + fmt(S.view.value.ht) + '</th></tr>';
+  $('tPh').innerHTML = h;
+}
+function renderEl() {
+  var v = S.view, tq = 0, tp = 0, tw = 0, tv = 0, tk = [0, 0, 0, 0];
+  var h = '<tr><th>Élément</th><th>Dimensions</th><th>Qté totale</th><th>Prix de référence</th><th>Part Pose fixe (% projet)</th><th>Part de Pose (% projet)</th><th>Poids %</th>' +
+    '<th>Prix pièce HT</th><th>Prix pièce TTC</th><th>Valeur HT</th>' + PH.map(function (p) { return '<th>' + p + '</th>'; }).join('') + '</tr>';
+  v.groups.forEach(function (g, i) {
+    var lbl = g.members.length > 1 ? esc(g.short) + ' <span style="color:var(--mut)">(' + g.members.map(esc).join(' + ') + ')</span>' : esc(g.members[0]);
+    tq += g.qtot; tp += g.part; tw += g.w; tv += g.valHT; g.ph.forEach(function (x, k) { tk[k] += x; });
+    h += '<tr><td class="l"><b>' + lbl + '</b></td><td>' + esc(g.dim) + '</td><td class="n">' + fmt(g.qtot, 0) + '</td>' +
+      '<td><input id="fx_ref' + i + '" type="number" step="any" min="0" value="' + esc(g.ref) + '" onchange="FX.calc(false)"></td>' +
+      '<td><input id="fx_fix' + i + '" type="number" step="any" min="0" value="' + esc(g.fixed) + '" onchange="FX.calc(false)"></td>' +
+      '<td class="n">' + fmt(g.part, 4) + '</td><td class="n">' + fmt(g.w, 4) + '</td><td class="n">' + fmt(g.priceHT, 4) + '</td><td class="n">' + fmt(g.priceTTC, 4) + '</td><td class="n">' + fmt(g.valHT) + '</td>' +
+      g.ph.map(function (x) { return '<td class="n">' + fmt(x) + '</td>'; }).join('') + '</tr>';
+  });
+  h += '<tr><th colspan="2">Total</th><th>' + fmt(tq, 0) + '</th><th></th><th></th><th>' + fmt(tp, 4) + '</th><th>' + fmt(tw, 4) + '</th><th></th><th></th><th>' + fmt(tv) + '</th>' + tk.map(function (x) { return '<th>' + fmt(x) + '</th>'; }).join('') + '</tr>';
+  $('tEl').innerHTML = h;
+}
+$('btnSaveCfg').onclick = function () {
+  readForm(); busy(true);
+  call('fx_api_saveCfg', S.code, S.cfg).then(function (c) { S.cfg = c; busy(false); msg('Réglages enregistrés'); }).catch(fail);
+};
+
+function markDirty() { S.dirty = true; $('dirty').textContent = $('dirty2').textContent = '● Modifications non calculées — cliquez sur Appliquer'; }
+function blkShown(b) {
+  var bl = S.view.blocks[b];
+  return bl.has || S.st.blocks[b].ph.some(function (x) { return x; }) || $('showAll').checked;
+}
+function exists(bl, i) { return bl.real[i] > 0 || bl.prop[i] > 0; }
+function sumA(a) { var x = 0; (a || []).forEach(function (q) { x += Number(q) || 0; }); return x; }
+function elCls(r, p) { return r > 0 ? (r >= p - 1e-9 ? 'bfull' : 'bdone') : ''; }
+function blkState(bl) {
+  var r = sumA(bl.real), p = sumA(bl.prop), full = r > 0;
+  if (full) bl.prop.forEach(function (q, i) { if ((Number(q) > 0 || bl.real[i] > 0) && bl.real[i] < q - 1e-9) full = false; });
+  return { cls: r > 0 ? (full ? 'bfull' : 'bdone') : '', txt: fmt(r, 0) + ' / ' + fmt(p, 0) };
+}
+function renderBlocks() {
+  var v = S.view, tot = 0, sR = 0, sP = 0;
+  var h = '<tr><th>Bloc</th><th>Logements</th><th>REALISER / PROPOSER</th>' + PH.map(function (p, k) { return '<th><button onclick="FX.bulk(' + k + ')">' + p + ' ✓</button></th>'; }).join('') + '<th>% cumulé</th><th>Montant cumulé HT</th><th></th></tr>';
+  v.blocks.forEach(function (bl, b) {
+    tot += bl.amt; sR += sumA(bl.real); sP += sumA(bl.prop);
+    if (!blkShown(b)) return;
+    var cur = S.st.blocks[b], nOff = 0, st2 = blkState(bl);
+    cur.off.forEach(function (r, k) { if (cur.ph[k]) r.forEach(function (x, i) { if (x && exists(bl, i)) nOff++; }); });
+    h += '<tr class="' + st2.cls + '"><td><b>' + esc(bl.n) + '</b></td><td><input type="number" min="0" step="1" style="width:70px" value="' + esc((S.cfg.logs || {})[bl.n] || '') + '" placeholder="' + esc(bl.logsAuto || '') + '" onchange="FX.setLogs(' + bl.n + ',this.value)"></td><td class="n' + (st2.cls ? ' rdone' : '') + '">' + st2.txt + '</td>' + cur.ph.map(function (x, k) { return '<td><input type="checkbox"' + (x ? ' checked' : '') + ' onchange="FX.setPh(' + b + ',' + k + ',this.checked)"></td>'; }).join('') +
+      '<td class="n">' + fmt(bl.pct, 2) + ' %</td><td class="n">' + fmt(bl.amt) + '</td>' +
+      '<td><button onclick="FX.togEl(' + b + ')">' + (S.open[b] ? '▲' : '▼') + ' Éléments' + (nOff ? ' <span class="bd">(' + nOff + ' exclus)</span>' : '') + '</button></td></tr>';
+    if (S.open[b]) h += '<tr><td colspan="10" style="text-align:left">' + elGrid(b) + '</td></tr>';
+  });
+  h += '<tr><th colspan="2">Total cumulé</th><th>' + fmt(sR, 0) + ' / ' + fmt(sP, 0) + '</th><th colspan="4"></th><th></th><th>' + fmt(tot) + '</th><th></th></tr>';
+  $('tBl').innerHTML = h;
+  renderMaster();
+}
+function setLogs(n, v) { S.cfg.logs = S.cfg.logs || {}; if (v === '' || Number(v) <= 0) delete S.cfg.logs[n]; else S.cfg.logs[n] = Number(v); markDirty(); }
+function setPh(b, k, on) { S.st.blocks[b].ph[k] = on ? 1 : 0; markDirty(); renderBlocks(); }
+function setOff(b, k, i, on) { S.st.blocks[b].off[k][i] = on ? 0 : 1; markDirty(); renderBlocks(); }
+function elGrid(b) {
+  var v = S.view, bl = v.blocks[b], cur = S.st.blocks[b];
+  var h = '<table style="width:auto"><tr><th>Élément</th><th>Dimensions</th><th>PROPOSER</th><th>REALISER</th>' +
+    PH.map(function (p, k) { return '<th><button onclick="FX.gridAll(' + b + ',' + k + ')">' + p + ' ✓ (tous)</button></th>'; }).join('') + '</tr>';
+  v.items.forEach(function (it, i) {
+    if (!exists(bl, i)) return;
+    h += '<tr class="' + elCls(bl.real[i], bl.prop[i]) + '"><td class="l"><b>' + esc(it.short) + '</b></td><td>' + esc(it.dim) + '</td><td class="n">' + fmt(bl.prop[i], 0) + '</td><td class="n' + (bl.real[i] > 0 ? ' rdone' : '') + '">' + fmt(bl.real[i], 0) + '</td>' +
+      [0, 1, 2, 3].map(function (k) { return '<td><input type="checkbox"' + (cur.off[k][i] ? '' : ' checked') + ' onchange="FX.setOff(' + b + ',' + k + ',' + i + ',this.checked)"></td>'; }).join('') + '</tr>';
+  });
+  return h + '</table><div class="row"><button onclick="FX.applyAll(' + b + ')">Appliquer ce bloc (phases + éléments) à tous les blocs</button></div>';
+}
+/* active (ou désactive) la phase pour TOUS les éléments du bloc */
+function gridAll(b, k) {
+  var bl = S.view.blocks[b], cur = S.st.blocks[b], idx = [], allOn = true;
+  S.view.items.forEach(function (it, i) { if (exists(bl, i)) { idx.push(i); if (cur.off[k][i] || !cur.ph[k]) allOn = false; } });
+  idx.forEach(function (i) { cur.off[k][i] = allOn ? 1 : 0; });
+  cur.ph[k] = allOn ? 0 : 1;
+  markDirty(); renderBlocks();
+}
+function togEl(b) { readForm(); S.open[b] = !S.open[b]; renderBlocks(); }
+function applyAll(b) {
+  var src = S.st.blocks[b];
+  S.st.blocks.forEach(function (bl, x) { if (x === b) return; bl.ph = src.ph.slice(); bl.off = src.off.map(function (r) { return r.slice(); }); });
+  markDirty(); renderBlocks();
+}
+/* grille « tous les blocs » : coche = élément inclus dans tous les blocs où il existe */
+function togMaster() { S.masterOpen = !S.masterOpen; renderMaster(); }
+function renderMaster() {
+  var v = S.view;
+  if (!S.masterOpen) { $('master').innerHTML = ''; return; }
+  var h = '<table style="width:auto"><tr><th>Élément</th><th>REALISER / PROPOSER</th>' + PH.map(function (p, k) { return '<th><button onclick="FX.masterAll(' + k + ')">' + p + ' ✓ (tous)</button></th>'; }).join('') + '</tr>';
+  v.items.forEach(function (it, i) {
+    var cells = [0, 1, 2, 3].map(function (k) {
+      var inc = true, any = false;
+      v.blocks.forEach(function (bl, b) { if (exists(bl, i)) { any = true; if (S.st.blocks[b].off[k][i]) inc = false; } });
+      return any ? '<td><input type="checkbox" ' + (inc ? 'checked ' : '') + 'onchange="FX.masterSet(' + k + ',' + i + ',this.checked)"></td>' : '<td>—</td>';
+    }).join('');
+    var rs = 0, ps = 0; v.blocks.forEach(function (bl) { rs += Number(bl.real[i]) || 0; ps += Number(bl.prop[i]) || 0; });
+    h += '<tr class="' + elCls(rs, ps) + '"><td class="l"><b>' + esc(it.short) + '</b></td><td class="n' + (rs > 0 ? ' rdone' : '') + '">' + fmt(rs, 0) + ' / ' + fmt(ps, 0) + '</td>' + cells + '</tr>';
+  });
+  $('master').innerHTML = h + '</table>';
+}
+function masterSet(k, i, on) {
+  S.st.blocks.forEach(function (bl) { bl.off[k][i] = on ? 0 : 1; });
+  markDirty(); renderBlocks();
+}
+/* active (ou désactive) la phase pour tous les éléments de tous les blocs */
+function masterAll(k) {
+  var v = S.view, allOn = true;
+  v.blocks.forEach(function (bl, b) { v.items.forEach(function (it, i) { if (exists(bl, i) && (S.st.blocks[b].off[k][i] || !S.st.blocks[b].ph[k])) allOn = false; }); });
+  v.blocks.forEach(function (bl, b) {
+    var any = false;
+    v.items.forEach(function (it, i) { if (exists(bl, i)) { any = true; S.st.blocks[b].off[k][i] = allOn ? 1 : 0; } });
+    if (any) S.st.blocks[b].ph[k] = allOn ? 0 : 1;
+  });
+  markDirty(); renderBlocks();
+}
+function bulk(k) {
+  var v = S.view, allOn = true, list = [];
+  v.blocks.forEach(function (bl, b) { if (blkShown(b)) { list.push(b); if (!S.st.blocks[b].ph[k]) allOn = false; } });
+  list.forEach(function (b) { S.st.blocks[b].ph[k] = allOn ? 0 : 1; });
+  markDirty(); renderBlocks();
+}
+
+/* ---------- situations ---------- */
+function renderSits() {
+  $('sitList').innerHTML = S.sits.length ? S.sits.map(function (s) {
+    return '<button onclick="FX.showSit(\'' + esc(s.id) + '\')">N° ' + s.n + ' · ' + esc(s.date || '') + ' · ' + fmt(s.net, 2) + '</button>';
+  }).join('') : '<span style="color:var(--mut)">Aucune situation enregistrée</span>';
+}
+function showSit(id) {
+  busy(true);
+  call('fx_api_getSituation', S.code, id).then(function (inv) { S.shown = inv; renderInvoice(inv, false); busy(false); msg('Situation N° ' + inv.n + (S.note ? ' — ' + S.note : ''), S.noteBad); S.note = ''; S.noteBad = false; $('secInv').scrollIntoView(); }).catch(fail);
+}
+$('btnDraft').onclick = function () { S.shown = null; renderInvoice(S.view.inv, true); };
+$('btnSaveSit').onclick = function () {
+  readForm();
+  if (!S.dirty && S.view.errors.length) return msg('Corrigez les erreurs affichées en haut avant d\'enregistrer.', true);
+  if (!confirm(S.edit ? 'Enregistrer les modifications de la situation N° ' + S.edit + ' ? (le PDF sera remplacé)' : 'Enregistrer la situation N° ' + S.view.nextN + ' ?')) return;
+  busy(true);
+  call(S.edit ? 'fx_api_updateLast' : 'fx_api_saveSituation', S.code, S.cfg, S.st).then(function () { return call('fx_api_sits', S.code); }).then(function (list) {
+    S.sits = list;
+    var last = list[list.length - 1];
+    if (!last) return { last: null };
+    msg('… Enregistrement du PDF');
+    return call('fx_api_getSituation', S.code, last.id).then(function (inv) {
+      renderInvoice(inv, false);
+      return savePdf(inv);
+    }).then(function (r) { return { last: last, ok: r }; }, function (e) { return { last: last, err: e }; });
+  }).then(function (o) {
+    S.edit = null; busy(false);
+    S.note = o.err ? 'PDF non enregistré : ' + ((o.err && o.err.message) || o.err) : (o.ok ? 'PDF enregistré : ' + o.ok.folder + ' / ' + o.ok.name : '');
+    S.noteBad = !!o.err;
+    calc(true, function () { if (o.last) showSit(o.last.id); });
+  }).catch(fail);
+};
+$('btnDelLast').onclick = function () {
+  if (!confirm('Supprimer la dernière situation ? Son PDF sera aussi mis à la corbeille.')) return;
+  busy(true);
+  var drv = ''; S.edit = null;
+  call('fx_api_deleteLast', S.code).then(function (n) {
+    return trashPdf(n).then(function (r) {
+      drv = r && r.count ? ' + PDF supprimé' : ' (aucun PDF trouvé)';
+    }, function (e) { drv = ' — PDF non supprimé : ' + ((e && e.message) || e); });
+  }).then(function () { return call('fx_api_sits', S.code); }).then(function (list) {
+    S.sits = list; busy(false); calc(true, function () { msg('Supprimée' + drv); });
+  }).catch(fail);
+};
+$('btnPrint').onclick = function () { var f = $('invoice').querySelector('iframe.fxf'); if (f && f.contentWindow) f.contentWindow.print(); else window.print(); };
+
+/* ---------- modification de la dernière situation ---------- */
+function editUi() {
+  var on = !!S.edit;
+  $('editBar').hidden = !on;
+  if (on) $('editBar').textContent = '✎ Mode modification : situation N° ' + S.edit + '. Les changements remplaceront cette situation (et son PDF) ; les situations précédentes ne sont pas touchées.';
+  $('btnSaveSit').textContent = on ? 'Enregistrer les modifications (situation N° ' + S.edit + ')' : 'Enregistrer la nouvelle situation';
+  $('btnCancelEdit').hidden = !on;
+  $('btnEdit').hidden = on;
+  $('btnEdit').disabled = !S.sits.length;
+  $('btnDelLast').hidden = on;
+}
+$('btnEdit').onclick = function () {
+  if (S.busy || !S.sits.length) return;
+  if (!confirm('Charger la dernière situation (N° ' + S.sits[S.sits.length - 1].n + ') pour la modifier ?')) return;
+  busy(true);
+  call('fx_api_loadLast', S.code).then(function (r) {
+    S.edit = r.n;
+    return call('fx_api_calcEdit', S.code, S.cfg, r.st);
+  }).then(function (v) {
+    S.view = v; S.cfg = v.cfg; S.st = v.st; S.shown = null;
+    busy(false); fillAll(); msg('Modification de la situation N° ' + S.edit);
+    $('secBl').scrollIntoView();
+  }).catch(function (e) { S.edit = null; fail(e); });
+};
+$('btnCancelEdit').onclick = function () {
+  if (S.busy) return;
+  if (!confirm('Annuler la modification en cours ?')) return;
+  S.edit = null; calc(true, function () { msg('Modification annulée'); });
+};
+$('btnPdf').onclick = function () {
+  if (!S.shown) return msg('Affichez d\'abord une situation enregistrée (boutons N° …).', true);
+  busy(true);
+  savePdf(S.shown).then(function (r) {
+    busy(false); msg('PDF enregistré : ' + r.folder + ' / ' + r.name);
+  }).catch(fail);
+};
+
+/* ---------- Facture (FR) : présentation de l'ancien système ---------- */
+function dmy(s) { var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(s || ''); }
+function r2(x) { return Math.round((x + (x >= 0 ? 1e-9 : -1e-9)) * 100) / 100; }
+function invHead(inv, right) {
+  var co = String(inv.emetteur || '').trim();
+  return '<div class="ttl">' + esc(inv.titre || '') + (co ? '<div class="co">' + esc(co) + '</div>' : '') + '</div>' +
+    '<div class="hd2"><div><div class="big">SITUATION DES TRAVAUX N° ' + esc(inv.n) + '</div>' + right +
+    '<div><b>DOIT AU :</b> ' + esc(inv.client || '[Client]') + '</div></div></div>';
+}
+function qf(q) { q = Number(q) || 0; return Math.abs(q - Math.round(q)) < 0.005 ? fmt(q, 0) : fmt(q, 2); }
+function qu(q) { return qf(q) + (Number(q) > 1 ? ' unités' : ' unité'); }
+function joinEt(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1] : (a[0] || ''); }
+function blocsTxt(a) {
+  a = a.slice().sort(function (x, y) { return x - y; });
+  var tok = [], i = 0, j, x;
+  while (i < a.length) {
+    j = i; while (j + 1 < a.length && Number(a[j + 1]) === Number(a[j]) + 1) j++;
+    if (j - i >= 2) tok.push(a[i] + ' à ' + a[j]); else for (x = i; x <= j; x++) tok.push(String(a[x]));
+    i = j + 1;
+  }
+  return joinEt(tok);
+}
+function blPrefix(a) { return (a.length > 1 ? 'les blocs ' : 'le bloc ') + blocsTxt(a); }
+function renderInvoiceGS(inv, draft) {
+  var t = inv.t, h = draft ? '<div class="draft">BROUILLON — non enregistré</div>' : '';
+  /* chaque ligne : situation actuelle = CUMUL − PRÉCÉDENT (ligne par ligne) */
+  var cumBase = t.baseCum != null ? t.baseCum : r2(t.cum + t.suppCum), prevBase = t.basePrev != null ? t.basePrev : r2(t.prevCum + t.suppCum - t.suppAct);
+  var tvaPrev = t.tvaPrev != null ? t.tvaPrev : r2(prevBase * t.tvaPct / 100), tvaCum = t.tvaCum != null ? t.tvaCum : r2(tvaPrev + t.tva);
+  var ttcCum = t.ttcCum != null ? t.ttcCum : r2(cumBase + tvaCum), ttcPrev = t.ttcPrev != null ? t.ttcPrev : r2(prevBase + tvaPrev);
+  var retC = t.retCum, retP = t.retPrev, retA = t.retAct;
+  EXK.forEach(function (k) { retC += t.exCum[k]; retP += t.exPrev[k]; retA += t.exAct[k]; });
+  var row = function (lbl, a, b, c, cls) {
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td style="text-align:left">' + lbl + '</td><td class="r">' + fmt(a) + '</td><td class="r">' + fmt(b) + '</td><td class="r">' + fmt(c) + '</td></tr>';
   };
+  /* page 1 : récapitulatif */
+  h += '<div class="page">' + invHead(inv, '<div><b>PROJET :</b> ' + esc(inv.code) + ' — ' + esc(inv.name) + '</div>') +
+    '<table><tr><th style="text-align:left">ARRETEE AU ' + esc(dmy(inv.date)) + '</th><th>CUMULATIF</th><th>CUMULATIF PRECEDENT</th><th>SITUATION ACTUELLE</th></tr>' +
+    row('Production HT', t.cum, t.prevCum, r2(t.cum - t.prevCum)) +
+    row('Travaux supplémentaires', t.suppCum, r2(t.suppCum - t.suppAct), t.suppAct) +
+    row('Montant HT', cumBase, prevBase, r2(cumBase - prevBase), 'tot') +
+    row('TVA ' + fmt(t.tvaPct, 2) + ' %', tvaCum, tvaPrev, r2(tvaCum - tvaPrev)) +
+    row('Montant TTC', ttcCum, ttcPrev, r2(ttcCum - ttcPrev), 'tot') +
+    '<tr class="sec"><th colspan="4">RETENUS</th></tr>' +
+    row('RETENUE DE GARANTIE ' + fmt(t.retPct, 2) + ' % (sur TTC)', t.retCum, t.retPrev, r2(t.retCum - t.retPrev));
+  EXK.forEach(function (k) { h += row(EXL[k], t.exCum[k], t.exPrev[k], t.exAct[k]); });
+  h += row('Retenus TOTAL', retC, retP, retA, 'tot') +
+    '<tr class="tot"><td colspan="3" class="r">MONTANT NET T.T.C</td><td class="r">' + fmt(t.net) + '</td></tr></table>' +
+    (t.recover ? '<p>Retenue de garantie récupérée (incluse dans le net) : <b>' + fmt(t.retCum) + '</b></p>' : '') +
+    '<p>Le montant net à payer par la présente situation à la somme de :<br><b>' + esc(montantLettres(t.net)) + '</b></p>' +
+    '<table style="width:48%;margin-top:18px"><tr><td style="height:130px;vertical-align:top;text-align:center;white-space:normal"><b>' + esc(SIGN.role) + '</b><div style="margin-top:3px">' + esc(SIGN.co) + '</div><div style="margin-top:3px">' + esc(SIGN.resp) + '</div></td></tr></table></div>';
+  var sum = 0, lineMap = {}, logsBy = {}, who = String(inv.emetteur || '').split('\n')[0].trim();
+  inv.lines.forEach(function (l) { lineMap[l.code + '|' + l.phase] = l; });
+  (inv.bls || []).forEach(function (x) { logsBy[x.n] = x.logs || 0; });
+  var pxHT = inv.prixHT || 0;
+  /* page 2 : attachement */
+  h += '<div class="page">' + invHead(inv, '<div><b>ARRETEE LE :</b> ' + esc(dmy(inv.date)) + '</div><div><b>PROJET :</b> ' + esc(inv.name) + '</div>') +
+    '<table><thead><tr><th>Code article</th><th>Désignation</th><th>DIMENSION</th><th>BLOC</th><th>QUANTITE</th><th>P%</th><th>PRIX</th><th>MONTANT</th></tr></thead><tbody>';
+  inv.lines.forEach(function (l) {
+    sum += l.amt;
+    h += '<tr><td style="text-align:left">' + esc(l.code) + '</td><td style="text-align:left">' + esc(l.desig) + '</td><td>' + esc(l.dim) + '</td><td>' + esc(l.blocs) +
+      '</td><td class="r">' + qf(l.qty) + '</td><td class="r">' + fmt(l.pct, 0) + '</td><td class="r">' + fmt(l.price) + '</td><td class="r">' + fmt(l.amt) + '</td></tr>';
+  });
+  sum = r2(sum);
+  h += '<tr class="tot"><td colspan="7" class="r">TOTAL</td><td class="r">' + fmt(sum) + '</td></tr></tbody></table>' +
+    '<p>Le montant total de la présente attachement :<br><b>' + esc(montantLettres(sum)) + '</b></p></div>';
 
-  function reportHTML(rows) {
-    const h = [];
-    if (!rows.length) return '<p>Aucun projet avec des réglages de facturation (nombre de logements).</p>';
-    rows.forEach(({p}) => {
-      const t = `${esc(p.code)} — ${esc(p.name)}`, c = p.cfg, v = p.value, G = p.groups || [];
-      const th2 = (fr, tr, cls) => `<th${cls ? ' class="' + cls + '"' : ''}>${fr}<br><span class="tr">${tr}</span></th>`;
-      const phV = [0, 1, 2, 3].map(k => v.ht * c.pct[k] / 100);
-      let qT = 0, pT = 0, wT = 0, vT = 0; const phT = [0, 0, 0, 0];
-      G.forEach(g => { qT += g.qtot; pT += g.part; wT += g.w; vT += g.valHT; g.ph.forEach((x, k) => { phT[k] += x; }); });
-      h.push(`<div class="page"><div class="hb"><div class="ht">PROJET : ${t}<br>PROJE : ${t}</div></div>
-        ${p.errors && p.errors.length ? '<div style="color:#c0392b">' + p.errors.map(esc).join(' · ') + '</div>' : ''}
-        <div class="st">1) Valeur du projet et phases / Proje değeri ve aşamalar</div>
-        <table><thead><tr>${th2('Nombre de logements', 'Konut sayısı')}${th2('Valeur du logement (TTC)', 'Konut değeri (KDV dahil)')}${th2('TVA %', 'KDV %')}${th2('Valeur TTC', 'Toplam değer (KDV dahil)')}${th2('Valeur HT', 'Toplam değer (KDV hariç)')}</tr></thead>
-        <tbody><tr><td class="r">${fmt(c.nb, 0)}</td><td class="r">${money(c.prix)}</td><td class="r">${fmt(c.tva, 2)}</td><td class="r">${money(v.ttc)}</td><td class="r">${money(v.ht)}</td></tr></tbody></table>
-        <table><thead><tr>${th2('Phase', 'Aşama')}${th2('% de la valeur', 'Değer %')}${th2('Valeur HT', 'Değer (KDV hariç)')}</tr></thead><tbody>
-        ${PH.map((ph, k) => `<tr><td class="l"><b>${ph} / ${PHT[k]}</b></td><td class="r">${fmt(c.pct[k], 2)}</td><td class="r">${money(phV[k])}</td></tr>`).join('')}
-        <tr class="tot"><td>Total / Toplam</td><td class="r">${fmt(c.pct.reduce((a, x) => a + Number(x), 0), 2)}</td><td class="r">${money(v.ht)}</td></tr></tbody></table>
-        <div class="st">2) Éléments : prix de référence et poids / Elemanlar: referans fiyat ve ağırlık</div>
-        <table class="sm"><thead><tr>${th2('Élément', 'Eleman')}${th2('Dimensions', 'Ölçüler')}${th2('Qté totale', 'Toplam adet')}${th2('Prix de référence', 'Referans fiyat')}${th2('Part Pose fixe', 'Sabit montaj payı')}
-          ${th2('Part de Pose', 'Montaj payı')}${th2('Poids %', 'Ağırlık %')}${th2('Prix pièce HT', 'Birim fiyat HT')}${th2('Prix pièce TTC', 'Birim fiyat KDV dahil')}${th2('Valeur HT', 'Değer HT')}
-          ${PH.map((ph, k) => th2(ph, PHT[k])).join('')}</tr></thead><tbody>
-        ${G.map(g => { const fx = g.fixed !== '' && Number(g.fixed) > 0;
-          return `<tr><td class="l"><b>${esc(g.short)}${g.members.length > 1 ? ' (' + esc(g.members.join(' + ')) + ')' : ''}</b></td><td>${esc(g.dim || '')}</td><td class="r">${fmt(g.qtot, 0)}</td>
-          <td class="r">${!fx && g.ref !== '' ? money(g.ref) : ''}</td><td class="r">${fx ? money(g.fixed) : ''}</td><td class="r">${fmt(g.part, 4)}</td><td class="r">${fmt(g.w, 4)}</td>
-          <td class="r">${money(g.priceHT)}</td><td class="r">${money(g.priceTTC)}</td><td class="r">${money(g.valHT)}</td>${g.ph.map(x => `<td class="r">${money(x)}</td>`).join('')}</tr>`; }).join('')}
-        <tr class="tot"><td colspan="2">Total / Toplam</td><td class="r">${fmt(qT, 0)}</td><td></td><td></td><td class="r">${fmt(pT, 4)}</td><td class="r">${fmt(wT, 4)}</td><td></td><td></td>
-          <td class="r">${money(vT)}</td>${phT.map(x => `<td class="r">${money(x)}</td>`).join('')}</tr></tbody></table></div>`);
+  if (inv.det) {
+    var cl = String(inv.client || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 2).join(' — ');
+    /* page 3 : FACTURE REAL */
+    var s3 = 0;
+    h += '<div class="page"><div class="big">FACTURE REAL — SITUATION DES TRAVAUX N° ' + esc(inv.n) + '</div><div><b>' + esc(who) + '</b></div>' +
+      '<div><b>DOIT AU :</b> ' + esc(cl) + '</div>' +
+      '<div><b>PROJET :</b> ' + esc(inv.name) + ' | Valeur d\'un logement : ' + fmt(pxHT) + ' DA (HT)</div>' +
+      '<div style="text-align:right;font-weight:bold">ARRETEE LE ' + esc(dmy(inv.date)) + ' &nbsp; N° ' + esc(inv.n) + '</div>' +
+      '<table><thead><tr><th>Code article</th><th>Désignation</th><th>DIMENSION</th><th>BLOC</th><th>NB LOGEMENTS</th><th>PRIX / LOGEMENT</th><th>P%</th><th>MONTANT</th></tr></thead><tbody>';
+    inv.det.forEach(function (d) {
+      var nbl = 0, ok = true; d.bq.forEach(function (x) { if (logsBy[x.n] > 0) nbl += logsBy[x.n]; else ok = false; });
+      s3 += d.amt;
+      h += '<tr><td style="text-align:left">' + esc(d.code) + '</td><td style="text-align:left">' + esc(d.desig) + '</td><td>' + esc(d.dim) + '</td><td>' + esc(d.bq.map(function (x) { return x.n; }).join(', ')) + '</td>' +
+        (ok && nbl > 0 && pxHT > 0 ? '<td class="r">' + fmt(nbl) + '</td><td class="r">' + fmt(pxHT) + '</td><td class="r">' + fmt(d.amt * 100 / (nbl * pxHT)) + '</td>' : '<td class="r">—</td><td class="r">—</td><td class="r">—</td>') +
+        '<td class="r">' + fmt(d.amt) + '</td></tr>';
     });
-    return h.join('');
-  }
+    s3 = r2(s3);
+    h += '<tr class="tot"><td colspan="7" class="r">TOTAL</td><td class="r">' + fmt(s3) + '</td></tr></tbody></table>' +
+      '<p>Le montant total de la présente facture :<br><b>' + esc(montantLettres(s3)) + '</b></p></div>';
 
-  window.__fx = {invHTML, reportHTML, css: PDF_CSS, words: dinars};   /* pour les tests */
+    /* page 4 : avancement par bloc */
+    var tq = [0, 0, 0], miss = false;
+    h += '<div class="page"><div class="big">' + esc(inv.name) + '</div><div><b>' + esc(who) + '</b></div><div class="big" style="text-align:center">' + esc(inv.titre || '') + '</div>' +
+      '<table><thead><tr><th rowspan="2">BLOC</th><th rowspan="2">N°/LOG</th><th colspan="2">PRECEDENT</th><th colspan="2">MENSUEL</th><th colspan="2">CUMULE</th></tr>' +
+      '<tr><th>%</th><th>QUANTITE</th><th>%</th><th>QUANTITE</th><th>%</th><th>QUANTITE</th></tr></thead><tbody>';
+    (inv.bls || []).forEach(function (x) {
+      var lg = x.logs || 0, vals = [x.prev, r2(x.cum - x.prev), x.cum], c = '';
+      vals.forEach(function (amt, j) {
+        if (lg > 0 && pxHT > 0) { var q = amt / pxHT; tq[j] += q; c += '<td class="r">' + fmt(q * 100 / lg) + '%</td><td class="r">' + fmt(q) + '</td>'; }
+        else { miss = true; c += '<td class="r">—</td><td class="r">—</td>'; }
+      });
+      h += '<tr><td>' + esc(x.n) + '</td><td class="r">' + (lg > 0 ? fmt(lg) : '—') + '</td>' + c + '</tr>';
+    });
+    h += '<tr class="tot"><td colspan="2" class="r">S/TOTAL</td>' + tq.map(function (q) {
+      return '<td class="r">' + (inv.nb > 0 ? fmt(q * 100 / inv.nb) + '%' : '—') + '</td><td class="r">' + fmt(q) + '</td>';
+    }).join('') + '</tr></tbody></table>' +
+      (miss ? '<p class="noprint" style="color:#c0392b">⚠ Nombre de logements manquant pour certains blocs (colonne « Logements » de l\'étape 3).</p>' : '') + '</div>';
+
+    /* page 5 : rapport des travaux réalisés */
+    var allBl = [], seen = {};
+    inv.det.forEach(function (d) { d.bq.forEach(function (x) { if (!seen[x.n]) { seen[x.n] = 1; allBl.push(x.n); } }); });
+    h += '<div class="page rep"><div class="ttl">RAPPORT DES TRAVAUX RÉALISÉS — SITUATION N° ' + esc(inv.n) + '</div>' +
+      '<div><b>' + esc(who) + '</b></div><div><b>PROJET :</b> ' + esc(inv.code) + ' — ' + esc(inv.name) + '</div><div><b>ARRETEE AU ' + esc(dmy(inv.date)) + '</b></div>' +
+      '<p style="margin-top:10px">Au cours de la présente situation (N° ' + esc(inv.n) + ', arrêtée au ' + esc(dmy(inv.date)) + '), les travaux réalisés par ' + esc(who || 'le sous-traitant') +
+      ' sur le projet ' + esc(inv.name) + ' ont porté sur ' + inv.det.length + ' type' + (inv.det.length > 1 ? 's' : '') + ' d\'élément et sur ' + allBl.length + ' bloc' + (allBl.length > 1 ? 's' : '') +
+      ' (' + (allBl.length > 1 ? 'blocs ' : 'bloc ') + esc(blocsTxt(allBl)) + ').</p>';
+    inv.det.forEach(function (d) {
+      var tot = 0, gq = [], mp = {};
+      d.bq.forEach(function (x) { tot += x.q; var key = qf(x.q); if (!mp[key]) { mp[key] = { q: x.q, bl: [] }; gq.push(mp[key]); } mp[key].bl.push(x.n); });
+      var bl = d.bq.map(function (x) { return x.n; });
+      h += '<h4>' + esc(d.code) + ' — ' + esc(d.desig) + ' (' + esc(d.dim) + ')</h4>' +
+        '<p>Les phases de ' + esc(joinEt(d.ph.map(function (x) { return x.toLowerCase(); }))) + ' ont été réalisées dans ' + esc(blPrefix(bl)) + ', soit ' + esc(qu(tot)) + ' pour un montant de ' + fmt(d.amt) + ' DA.</p>' +
+        (gq.length === 1 ? '<p>La quantité est de ' + esc(qu(gq[0].q)) + ' par bloc.</p>'
+          : '<p>Détail des quantités par bloc : ' + gq.map(function (g2) { return esc(qu(g2.q)) + ' dans ' + esc(blPrefix(g2.bl)); }).join(' ; ') + '.</p>');
+    });
+    h += '<p style="margin-top:12px"><b>Le montant total des travaux de cette situation s\'élève à ' + fmt(s3) + ' DA.</b></p></div>';
+
+    /* page 6 : archive des opérations facturées */
+    var s6 = 0;
+    h += '<div class="page sm"><div class="ttl">ARCHIVE DES OPÉRATIONS FACTURÉES</div><div><b>' + esc(who) + '</b></div><div><b>PROJET :</b> ' + esc(inv.name) + '</div><div><b>ARRETEE AU ' + esc(dmy(inv.date)) + '</b></div>' +
+      '<table style="margin-top:8px"><thead><tr><th>N° FACT.</th><th>DATE</th><th>BLOC</th><th>CODE</th><th>DESIGNATION</th><th>DIMENSION</th><th>PHASE</th><th>%</th><th>QTE</th><th>PRIX</th><th>MONTANT</th></tr></thead><tbody>';
+    (inv.ops || []).forEach(function (o) {
+      var l = lineMap[o.c + '|' + o.p] || {}; s6 += o.a;
+      h += '<tr><td>' + esc(inv.n) + '</td><td>' + esc(dmy(inv.date)) + '</td><td>' + esc(o.b) + '</td><td style="text-align:left">' + esc(o.c) + '</td><td style="text-align:left;white-space:normal">' + esc(l.desig || '') + '</td><td>' + esc(l.dim || '') +
+        '</td><td>' + esc(String(o.p).toUpperCase()) + '</td><td class="r">' + fmt(l.pct || 0, 0) + '</td><td class="r">' + qf(o.q) + '</td><td class="r">' + fmt(l.price || 0) + '</td><td class="r">' + fmt(o.a) + '</td></tr>';
+    });
+    h += '<tr class="tot"><td colspan="10" class="r">TOTAL</td><td class="r">' + fmt(r2(s6)) + '</td></tr></tbody></table></div>';
+  }
+  $('invoice').innerHTML = h;
+}
+
+/* ---------- facture : format du programme (aperçu + PDF) ---------- */
+function gw() {
+  var o = {};
+  if (S.view && S.view.groups) S.view.groups.forEach(function (g) { g.members.forEach(function (m) { o[m] = g.w; o[S.code + '-' + m] = g.w; }); });
+  return o;
+}
+function renderInvoice(inv, draft) {
+  var el = $('invoice'); el.classList.add('fxif');
+  var doc = MY.pdfDoc(MY.invHTML(inv, draft, gw()), MY.PDF_CSS + MY.SCREEN_CSS, '');
+  var f = document.createElement('iframe'); f.className = 'fxf';
+  var fit = function () { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 8) + 'px'; } catch (e) { f.style.height = '1200px'; } };
+  f.addEventListener('load', fit);
+  el.innerHTML = ''; el.appendChild(f); f.srcdoc = doc;
+}
+function openFile_(r) {
+  try { if (window.tekyaNative && window.tekyaNative.open && r.path) window.tekyaNative.open(r.path); else if (r.url) window.open(r.url, '_blank'); } catch (e) {}
+}
+function pdfStore_() { return (N && N.get('fx-pdf')) || {}; }
+function savePdf(inv) {
+  if (!N) return Promise.reject(new Error('Module PDF indisponible'));
+  var pre = inv.code + ' - Situation ' + MY.n2(inv.n) + ' - ', name = pre + inv.date;
+  return Promise.resolve(N.pdf(MY.pdfDoc(MY.invHTML(inv, false, gw()), MY.PDF_CSS, name), inv.code, name, { root: 'FACTURES', replacePrefix: pre })).then(function (r) {
+    r = r || {};
+    var o = pdfStore_(); (o[inv.code] = o[inv.code] || {})[inv.n] = { path: r.path, url: r.url }; N.set('fx-pdf', o);
+    openFile_(r);
+    return { folder: 'Documents\\TEKYA\\FACTURES\\' + inv.code, name: (r.name || name), url: r.url, path: r.path };
+  });
+}
+function trashPdf(n) {
+  var o = pdfStore_(), p = o[S.code] && o[S.code][n];
+  if (!p || !p.path || !window.tekyaNative) return Promise.resolve({ count: 0 });
+  return Promise.resolve(window.tekyaNative.trash(p.path)).then(function () { delete o[S.code][n]; N.set('fx-pdf', o); return { count: 1 }; });
+}
+/* ---------- montant en lettres (français) ---------- */
+function frInt(n) {
+  if (n === 0) return 'zéro';
+  var u = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+  var t = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante'];
+  function b100(x, fin) {
+    if (x < 20) return u[x];
+    var d = Math.floor(x / 10), r = x % 10;
+    if (d === 7) return 'soixante' + (r === 1 ? ' et ' : '-') + u[10 + r];
+    if (d === 9) return 'quatre-vingt-' + u[10 + r];
+    if (d === 8) return r === 0 ? 'quatre-vingt' + (fin ? 's' : '') : 'quatre-vingt-' + u[r];
+    if (r === 0) return t[d];
+    return t[d] + (r === 1 ? ' et ' : '-') + u[r];
+  }
+  function b1000(x, fin) {
+    var h = Math.floor(x / 100), r = x % 100, s = '';
+    if (h > 0) { s = h === 1 ? 'cent' : u[h] + ' cent'; if (r === 0 && fin && h > 1) s += 's'; }
+    if (r > 0) s += (s ? ' ' : '') + b100(r, fin);
+    return s;
+  }
+  var g = Math.floor(n / 1e9), m = Math.floor(n / 1e6) % 1000, k = Math.floor(n / 1e3) % 1000, rest = n % 1000, p = [];
+  if (g) p.push(b1000(g, true) + ' milliard' + (g > 1 ? 's' : ''));
+  if (m) p.push(b1000(m, true) + ' million' + (m > 1 ? 's' : ''));
+  if (k) p.push(k === 1 ? 'mille' : b1000(k, false) + ' mille');
+  if (rest) p.push(b1000(rest, true));
+  return p.join(' ');
+}
+function montantLettres(x) {
+  var c = Math.round(Math.abs(x) * 100), di = Math.floor(c / 100), ce = c % 100;
+  var s = frInt(di) + (di >= 1e6 && di % 1e6 === 0 ? ' de' : '') + ' dinar' + (di > 1 ? 's' : '') + ' algérien' + (di > 1 ? 's' : '');
+  if (ce) s += ' et ' + frInt(ce) + ' centime' + (ce > 1 ? 's' : '');
+  return (x < 0 ? 'moins ' : '') + s.charAt(0).toUpperCase() + s.slice(1);
+}
+/* ---------- Rapport tous projets (FR / TR) : sections 1 et 2 ---------- */
+var PH_TR = ['Montaj', 'Cam', 'Ayar', 'Teslim'];
+function bi(fr, tr) { return esc(fr) + '<br><span style="font-weight:normal">' + esc(tr) + '</span>'; }
+function renderReport(list) {
+  var h = '';
+  list.forEach(function (p) {
+    var c = p.cfg, tp = 0, tq = 0, tpart = 0, tw = 0, tv = 0, tk = [0, 0, 0, 0];
+    h += '<div class="page sm" style="font-size:11px"><div class="ttl">PROJET : ' + esc(p.code) + ' — ' + esc(p.name) + '<br>PROJE : ' + esc(p.code) + ' — ' + esc(p.name) + '</div>';
+    if (p.errors && p.errors.length) h += '<div style="color:#c0392b">⚠ ' + p.errors.map(esc).join(' | ') + '</div>';
+    h += '<h4>1) ' + esc('Valeur du projet et phases') + ' / ' + esc('Proje değeri ve aşamalar') + '</h4>' +
+      '<table><tr><th>' + bi('Nombre de logements', 'Konut sayısı') + '</th><th>' + bi('Valeur du logement (TTC)', 'Konut değeri (KDV dahil)') + '</th><th>' + bi('TVA %', 'KDV %') +
+      '</th><th>' + bi('Valeur TTC', 'Toplam değer (KDV dahil)') + '</th><th>' + bi('Valeur HT', 'Toplam değer (KDV hariç)') + '</th></tr>' +
+      '<tr><td class="r">' + fmt(c.nb, 0) + '</td><td class="r">' + fmt(c.prix) + '</td><td class="r">' + fmt(c.tva) + '</td><td class="r">' + fmt(p.value.ttc) + '</td><td class="r">' + fmt(p.value.ht) + '</td></tr></table>' +
+      '<table><tr><th>' + bi('Phase', 'Aşama') + '</th><th>' + bi('% de la valeur', 'Değer %') + '</th><th>' + bi('Valeur HT', 'Değer (KDV hariç)') + '</th></tr>';
+    PH.forEach(function (n, k) {
+      tp += Number(c.pct[k]) || 0;
+      h += '<tr><td style="text-align:left"><b>' + n + ' / ' + PH_TR[k] + '</b></td><td class="r">' + fmt(c.pct[k]) + '</td><td class="r">' + fmt(p.value.ht * c.pct[k] / 100) + '</td></tr>';
+    });
+    h += '<tr class="tot"><td>Total / Toplam</td><td class="r">' + fmt(tp) + '</td><td class="r">' + fmt(p.value.ht) + '</td></tr></table>' +
+      '<h4>2) ' + esc('Éléments : prix de référence et poids') + ' / ' + esc('Elemanlar: referans fiyat ve ağırlık') + '</h4>' +
+      '<table><thead><tr><th>' + bi('Élément', 'Eleman') + '</th><th>' + bi('Dimensions', 'Ölçüler') + '</th><th>' + bi('Qté totale', 'Toplam adet') + '</th><th>' + bi('Prix de référence', 'Referans fiyat') +
+      '</th><th>' + bi('Part Pose fixe', 'Sabit montaj payı') + '</th><th>' + bi('Part de Pose', 'Montaj payı') + '</th><th>' + bi('Poids %', 'Ağırlık %') +
+      '</th><th>' + bi('Prix pièce HT', 'Birim fiyat HT') + '</th><th>' + bi('Prix pièce TTC', 'Birim fiyat KDV dahil') + '</th><th>' + bi('Valeur HT', 'Değer HT') + '</th>' +
+      PH.map(function (n, k) { return '<th>' + bi(n, PH_TR[k]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    p.groups.forEach(function (g) {
+      var lbl = g.members.length > 1 ? g.short + ' (' + g.members.join(' + ') + ')' : g.members[0];
+      tq += g.qtot; tpart += g.part; tw += g.w; tv += g.valHT; g.ph.forEach(function (x, k) { tk[k] += x; });
+      h += '<tr><td style="text-align:left"><b>' + esc(lbl) + '</b></td><td>' + esc(g.dim) + '</td><td class="r">' + fmt(g.qtot, 0) + '</td><td class="r">' + (g.ref === '' ? '' : fmt(g.ref)) +
+        '</td><td class="r">' + (g.fixed === '' ? '' : fmt(g.fixed)) + '</td><td class="r">' + fmt(g.part, 4) + '</td><td class="r">' + fmt(g.w, 4) + '</td><td class="r">' + fmt(g.priceHT, 2) +
+        '</td><td class="r">' + fmt(g.priceTTC, 2) + '</td><td class="r">' + fmt(g.valHT) + '</td>' + g.ph.map(function (x) { return '<td class="r">' + fmt(x) + '</td>'; }).join('') + '</tr>';
+    });
+    h += '<tr class="tot"><td colspan="2">Total / Toplam</td><td class="r">' + fmt(tq, 0) + '</td><td></td><td></td><td class="r">' + fmt(tpart, 4) + '</td><td class="r">' + fmt(tw, 4) +
+      '</td><td></td><td></td><td class="r">' + fmt(tv) + '</td>' + tk.map(function (x) { return '<td class="r">' + fmt(x) + '</td>'; }).join('') + '</tr></tbody></table></div>';
+  });
+  $('invoice').classList.remove('fxif');
+  $('invoice').innerHTML = h;
+}
+/* barre d'actions du rapport : imprimer (ordinateur) + PDF A4 paysage enregistré dans Drive (mobile) */
+var RPT_N = 0;
+function reportBar_(n, url) {
+  RPT_N = n;
+  $('warns').innerHTML = '<div class="row" style="margin:0 0 8px">' +
+    '<button class="pri" onclick="window.print()">🖨 Imprimer / Yazdır (' + n + ')</button>' +
+    '<button class="pri" onclick="window.fxReportPdf()">📄 PDF / PDF kaydet</button>' +
+    (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700;font-size:17px;padding:6px 4px">⬇ Ouvrir le PDF / PDF\'yi aç</a>' : '') +
+    '</div>';
+}
+window.fxReportPdf = function () {
+  if (S.busy) return;
+  busy(true); msg('… Création du PDF / PDF hazırlanıyor');
+  var css = '@page{size:A4 landscape;margin:8mm}' +
+    'body{font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#111;margin:0}' +
+    'table{border-collapse:collapse;width:100%;margin-bottom:6px;font-size:9px}' +
+    'th,td{border:1px solid #999;padding:2px 4px;text-align:center}th{background:#e9eef2}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'td.r{text-align:right}.tot td{font-weight:bold}' +
+    '.ttl{text-align:center;font-weight:bold;font-size:12px;border:1px solid #111;padding:4px;margin-bottom:6px}' +
+    'h4{margin:8px 0 3px;font-size:11px}.page{page-break-after:always}.page:last-child{page-break-after:auto}.noprint{display:none}';
+  var name = 'RAPPORT PROJETS ' + new Date().toLocaleString('sv').slice(0, 16).replace(':', '');
+  Promise.resolve(N.pdf(MY.pdfDoc($('invoice').innerHTML, css, name), 'RAPPORTS', name, { root: 'FACTURES', landscape: true })).then(function (r) {
+    r = r || {};
+    busy(false); reportBar_(RPT_N, '');
+    msg('PDF enregistré : Documents\\TEKYA\\FACTURES\\RAPPORTS / ' + (r.name || name));
+    openFile_(r);
+  }).catch(fail);
+};
+window.fxReportAll = function () {
+  setLand_(true);
+  S.code = ''; S.edit = null; S.view = null; S.st = null; S.shown = null;
+  ['secCfg', 'secEl', 'secBl', 'secEx', 'secSit'].forEach(function (id) { $(id).hidden = true; });
+  $('secInv').hidden = false; $('invoice').innerHTML = ''; $('warns').innerHTML = '';
+  $('fxTitle').textContent = 'Rapport / Rapor';
+  fxRoot().hidden = false; fxRoot().scrollTop = 0;
+  document.body.classList.add('fx-open'); document.documentElement.classList.add('fx-open');
+  busy(true);
+  call('fx_api_reportAll').then(function (list) {
+    busy(false);
+    if (!list.length) return msg('Aucun projet avec données enregistrées.', true);
+    renderReport(list);
+    reportBar_(list.length, '');
+    msg(list.length + ' projet(s)');
+  }).catch(fail);
+};
+var FX = window.FX = {};
+FX.applyAll = applyAll;
+FX.bulk = bulk;
+FX.calc = calc;
+FX.gridAll = gridAll;
+FX.masterAll = masterAll;
+FX.masterSet = masterSet;
+FX.setLogs = setLogs;
+FX.setOff = setOff;
+FX.setPh = setPh;
+FX.showSit = showSit;
+FX.togEl = togEl;
+FX.togMaster = togMaster;
+
+})();
+
+  })();
 })();
