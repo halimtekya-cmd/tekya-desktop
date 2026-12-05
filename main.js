@@ -10,7 +10,7 @@ ipcMain.on('paths', e => { e.returnValue = { dir: app.getPath('userData') }; });
 const tekyaRoot = () => path.join(app.getPath('documents'), 'TEKYA');
 const ordersRoot = () => path.join(tekyaRoot(), 'COMMANDES');
 const safe = s => String(s || '').replace(/[\\/:*?"<>|]/g, '-').trim() || 'PROJET';
-const ROOTS = { COMMANDES: 'COMMANDES', FACTURES: 'FACTURES' };
+const ROOTS = { COMMANDES: 'COMMANDES', FACTURES: 'FACTURES', RAPPORTS: 'RAPPORTS' };
 
 /* HTML -> PDF A4 dans Documents\TEKYA\<COMMANDES|FACTURES>\<dossier>\
    opts.root : 'COMMANDES' (défaut) ou 'FACTURES' ; opts.landscape : A4 paysage ;
@@ -58,6 +58,27 @@ ipcMain.handle('openfile', async (_e, p) => {
   const err = await shell.openPath(f);
   if (err) throw new Error(err);
   return true;
+});
+
+/* Mise à jour du Google Sheet : POST vers le Web App Apps Script (api.gs → apiPushAll) */
+ipcMain.handle('gsync', async (_e, { url, token, db, force }) => {
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(String(url || ''))) throw new Error('Lien Web App invalide (doit commencer par https://script.google.com/)');
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7 * 60 * 1000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST', redirect: 'follow', signal: ctl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, fn: 'apiPushAll', args: [db, !!force] })
+    });
+    const txt = await res.text();
+    let out;
+    try { out = JSON.parse(txt); } catch (e) { throw new Error('Réponse inattendue de Google (HTTP ' + res.status + '). Vérifiez le lien /exec et le déploiement.'); }
+    if (!out.ok) throw new Error(out.error === 'Unknown function' ? 'apiPushAll absent : ajoutez Sync.gs + la ligne dans API_FN, puis publiez une nouvelle version.' : out.error === 'Unauthorized' ? 'Jeton (APP_TOKEN) incorrect.' : out.error);
+    return out.data;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Délai dépassé (7 min).');
+    throw e;
+  } finally { clearTimeout(timer); }
 });
 
 function createWindow() {
