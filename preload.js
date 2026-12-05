@@ -69,7 +69,8 @@ window.tekyaNative = {
   seed() { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'app', 'modules', 'schema-seed.json'), 'utf8')); } catch (e) { return null; } },
   pdf(html, folder, name, opts) { return ipcRenderer.invoke('pdf', { html, folder, name, opts }); },
   trash(p) { return ipcRenderer.invoke('trash', p); },
-  open(p) { return ipcRenderer.invoke('openfile', p); }
+  open(p) { return ipcRenderer.invoke('openfile', p); },
+  gsync(url, token, db, force) { return ipcRenderer.invoke('gsync', { url, token, db, force }); }
 };
 
 /* ---------- 3. page chargée : police locale + modules ---------- */
@@ -80,7 +81,7 @@ window.addEventListener('DOMContentLoaded', () => {
     s.textContent = "@font-face{font-family:'Cairo';font-weight:200 900;src:url('" + pathToFileURL(f).href + "') format('woff2')}";
     document.head.appendChild(s);
   }
-  ['bridge.js', 'schema.js', 'commandes.js', 'facturation.js', 'rapport.js'].forEach(name => {
+  ['bridge.js', 'schema.js', 'commandes.js', 'facturation.js', 'rapport.js', 'gsync.js'].forEach(name => {
     try {
       const code = fs.readFileSync(path.join(__dirname, 'app', 'modules', name), 'utf8');
       const s = document.createElement('script');

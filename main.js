@@ -60,6 +60,27 @@ ipcMain.handle('openfile', async (_e, p) => {
   return true;
 });
 
+/* Mise à jour du Google Sheet : POST vers le Web App Apps Script (api.gs → apiPushAll) */
+ipcMain.handle('gsync', async (_e, { url, token, db, force }) => {
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(String(url || ''))) throw new Error('Lien Web App invalide (doit commencer par https://script.google.com/)');
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7 * 60 * 1000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST', redirect: 'follow', signal: ctl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, fn: 'apiPushAll', args: [db, !!force] })
+    });
+    const txt = await res.text();
+    let out;
+    try { out = JSON.parse(txt); } catch (e) { throw new Error('Réponse inattendue de Google (HTTP ' + res.status + '). Vérifiez le lien /exec et le déploiement.'); }
+    if (!out.ok) throw new Error(out.error === 'Unknown function' ? 'apiPushAll absent : ajoutez Sync.gs + la ligne dans API_FN, puis publiez une nouvelle version.' : out.error === 'Unauthorized' ? 'Jeton (APP_TOKEN) incorrect.' : out.error);
+    return out.data;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Délai dépassé (7 min).');
+    throw e;
+  } finally { clearTimeout(timer); }
+});
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1100, height: 800, minWidth: 420, minHeight: 600,
