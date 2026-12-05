@@ -1518,7 +1518,18 @@ function fx_stNorm_(st, nb, n, prev) {
       for (i = 0; i < n; i++) row.push(x.off && x.off[k] && Number(x.off[k][i]) ? 1 : 0);
       off.push(row);
     }
-    blocks.push({ ph: [0, 1, 2, 3].map(function (kk) { return x.ph && Number(x.ph[kk]) ? 1 : 0; }), off: off });
+    /* pp = % réalisé de la phase pour chaque élément du bloc (100 par défaut) */
+    var pp = [];
+    for (k = 0; k < 4; k++) {
+      var rp = [];
+      for (i = 0; i < n; i++) {
+        var pv = x.pp && x.pp[k] ? x.pp[k][i] : null;
+        pv = (pv === '' || pv == null) ? 100 : fx_num_(pv);
+        rp.push(Math.max(0, Math.min(100, pv)));
+      }
+      pp.push(rp);
+    }
+    blocks.push({ ph: [0, 1, 2, 3].map(function (kk) { return x.ph && Number(x.ph[kk]) ? 1 : 0; }), off: off, pp: pp });
   }
   var ex = {};
   FX_CFG.EX.forEach(function (k2) { ex[k2] = fx_num_(st && st.ex ? st.ex[k2] : 0); });
@@ -1591,7 +1602,8 @@ function fx_compute_(P, cfg, st, prev) {
       for (k = 0; k < 4; k++) {
         if (!blk.ph[k] || (blk.off[k] && blk.off[k][i])) continue;
         var q = real[b][i];
-        cellK[k] = fx_round_(q * price * cfg.pct[k] / 100, 2);
+        var cp = blk.pp && blk.pp[k] && blk.pp[k][i] != null ? blk.pp[k][i] : 100;
+        cellK[k] = fx_round_(q * price * cfg.pct[k] / 100 * cp / 100, 2);
         bsum += cellK[k];
       }
       if (real[b][i] > prop[b][i] + 1e-9) warn.push('Bloc ' + pr.rows[b].n + ' · ' + fx_shortName_(P, items[i]) + ' : réalisé (' + real[b][i] + ') supérieur au proposé (' + prop[b][i] + ').');
