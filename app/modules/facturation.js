@@ -198,8 +198,9 @@
   const SCREEN_CSS = '@media screen{body{padding:16px;background:#fff}.page{border-bottom:3px dashed #bbb;padding-bottom:16px;margin-bottom:16px}.page:last-child{border:none}}';
   const pdfDoc = (body, css, title) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${body}</body></html>`;
 
-    return {invHTML, PDF_CSS, SCREEN_CSS, pdfDoc, n2};
+    return {invHTML, PDF_CSS, SCREEN_CSS, pdfDoc, n2, dinars, fmt, dmy, esc, num};
   })();
+  window.__fxMY = MY;
 
   /* ===== styles + page d'origine ===== */
   const EXTRA_CSS = '\n#fx_invoice iframe.fxf{display:block;width:100%;border:0;background:#fff;min-height:300px}\n#fx_invoice.fxif{padding:0}\n#fx-root th:first-child,#fx-root td:first-child{position:static;background:inherit;text-align:center;font-weight:inherit}\n#fx-root th:first-child{background:#1d2a34}\n#fx-root td.l{text-align:left}';
