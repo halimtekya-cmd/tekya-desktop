@@ -1529,12 +1529,30 @@ function fx_stNorm_(st, nb, n, prev) {
       }
       pp.push(rp);
     }
-    blocks.push({ ph: [0, 1, 2, 3].map(function (kk) { return x.ph && Number(x.ph[kk]) ? 1 : 0; }), off: off, pp: pp });
+    /* qty = quantité réalisée saisie dans la situation (décimale, 6 chiffres) ; null = quantité REALISER du projet */
+    var qty = [];
+    for (i = 0; i < n; i++) {
+      var qv = x.qty ? x.qty[i] : null;
+      qty.push((qv === '' || qv == null || !isFinite(Number(qv))) ? null : Math.max(0, Math.round(Number(qv) * 1e6) / 1e6));
+    }
+    blocks.push({ ph: [0, 1, 2, 3].map(function (kk) { return x.ph && Number(x.ph[kk]) ? 1 : 0; }), off: off, pp: pp, qty: qty });
   }
   var ex = {};
   FX_CFG.EX.forEach(function (k2) { ex[k2] = fx_num_(st && st.ex ? st.ex[k2] : 0); });
   return { date: (st && /^\d{4}-\d{2}-\d{2}$/.test(String(st.date || ''))) ? st.date : fx_today_(),
            blocks: blocks, supp: fx_num_(st ? st.supp : 0), ex: ex, recover: st && Number(st.recover) ? 1 : 0 };
+}
+
+
+/* répartition « plus fort reste » : valeurs arrondies à d décimales dont la somme vaut exactement total (arrondi à d décimales) */
+function fx_alloc_(vals, total, d) {
+  var m = Math.pow(10, d), T = Math.round(total * m + (total >= 0 ? 1e-7 : -1e-7)), fl = [], fr = [], s = 0, i;
+  for (i = 0; i < vals.length; i++) { var x = vals[i] * m; var f = Math.floor(x + 1e-9); fl.push(f); fr.push({ i: i, r: x - f }); s += f; }
+  var rest = T - s;
+  fr.sort(function (a, b2) { return (b2.r - a.r) || (a.i - b2.i); });
+  for (i = 0; i < fr.length && rest > 0; i++, rest--) fl[fr[i].i] += 1;
+  if (rest < 0) { fr.sort(function (a, b2) { return (a.r - b2.r) || (a.i - b2.i); }); for (i = 0; i < fr.length && rest < 0; i++) if (fl[fr[i].i] > 0) { fl[fr[i].i] -= 1; rest++; } }
+  return fl.map(function (x2) { return x2 / m; });
 }
 
 /* ---------- COEUR DU CALCUL ---------- */
@@ -1595,25 +1613,28 @@ function fx_compute_(P, cfg, st, prev) {
   }
   var amtK = [], blocks = [], cum = 0;
   for (b = 0; b < nb; b++) {
-    var blk = st.blocks[b], rowK = [], bsum = 0, has = false;
+    var blk = st.blocks[b], rowK = [], bsum = 0, has = false, realB = [];
+    for (i = 0; i < n; i++) realB.push(blk.qty && blk.qty[i] != null ? blk.qty[i] : real[b][i]);
     for (i = 0; i < n; i++) {
       var cellK = [0, 0, 0, 0], price = gPriceHT[gi[i]];
-      if (prop[b][i] > 0 || real[b][i] > 0) has = true;
+      if (prop[b][i] > 0 || realB[i] > 0) has = true;
       for (k = 0; k < 4; k++) {
         if (!blk.ph[k] || (blk.off[k] && blk.off[k][i])) continue;
-        var q = real[b][i];
+        var q = realB[i];
         var cp = blk.pp && blk.pp[k] && blk.pp[k][i] != null ? blk.pp[k][i] : 100;
         cellK[k] = fx_round_(q * price * cfg.pct[k] / 100 * cp / 100, 2);
         bsum += cellK[k];
       }
-      if (real[b][i] > prop[b][i] + 1e-9) warn.push('Bloc ' + pr.rows[b].n + ' · ' + fx_shortName_(P, items[i]) + ' : réalisé (' + real[b][i] + ') supérieur au proposé (' + prop[b][i] + ').');
+      if (realB[i] > prop[b][i] + 1e-9) warn.push('Bloc ' + pr.rows[b].n + ' · ' + fx_shortName_(P, items[i]) + ' : réalisé (' + realB[i] + ') supérieur au proposé (' + prop[b][i] + ').');
       rowK.push(cellK);
     }
-    var chk = 0; for (k = 0; k < 4; k++) if (blk.ph[k]) chk += cfg.pct[k];
+    /* % du bloc = montant cumulé / valeur totale du bloc (propre aux quantités saisies) */
+    var chk = 0, bVal = 0; for (i = 0; i < n; i++) bVal += (prop[b][i] || 0) * gPriceHT[gi[i]];
+    chk = bVal > 0 ? bsum / bVal * 100 : 0;
     cum += bsum;
     amtK.push(rowK);
     var lgA = refIdx >= 0 ? fx_round_(prop[b][refIdx] / cfg.logDiv, 2) : 0;
-    blocks.push({ n: pr.rows[b].n, ph: blk.ph, off: blk.off, real: real[b], prop: prop[b], has: has, pct: fx_round_(chk, 4), amt: fx_round_(bsum, 2),
+    blocks.push({ n: pr.rows[b].n, ph: blk.ph, off: blk.off, real: realB, real0: real[b], prop: prop[b], has: has, pct: fx_round_(chk, 6), amt: fx_round_(bsum, 2),
                    logs: cfg.logs[String(pr.rows[b].n)] || lgA, logsAuto: lgA });
   }
   cum = fx_round_(cum, 2);
@@ -1694,15 +1715,22 @@ function fx_compute_(P, cfg, st, prev) {
   var mctx = { nb: cfg.nb, gi: gi, price: gPriceHT, fixed: gFix.map(function (f, kk) { return f > 0 && gQ[kk] > 0; }), prop: prop, pct: cfg.pct,
                bn: pr.rows.map(function (r) { return r.n; }), logs: blocks.map(function (bk) { return bk.logs; }), n: n };
   var mere = fx_mere_(mctx, amtK, prev && prev.amtK);
+  /* affichage : parts = 70 / poids = 100 exacts, colonnes de phases et valeur HT égales au centime à la valeur du projet */
+  var okW = totW > 0.5, vHTr = fx_round_(vHT, 2);
+  var aPart = okW ? fx_alloc_(gPart, pose, 4) : gPart.map(function (x) { return fx_round_(x, 4); });
+  var aW = okW ? fx_alloc_(gW.map(function (x) { return x * 100; }), 100, 4) : gW.map(function (x) { return fx_round_(x * 100, 4); });
+  var phT = [0, 1, 2, 3].map(function (q2) { return q2 < 3 ? fx_round_(vHT * cfg.pct[q2] / 100, 2) : 0; });
+  phT[3] = fx_round_(vHTr - phT[0] - phT[1] - phT[2], 2);
+  var aPh = [0, 1, 2, 3].map(function (q2) { return okW ? fx_alloc_(gValHT.map(function (x) { return x * cfg.pct[q2] / 100; }), phT[q2], 2) : gValHT.map(function (x) { return fx_round_(x * cfg.pct[q2] / 100, 2); }); });
   var groups = G.map(function (g, kk) {
-    var vh = gValHT[kk];
+    var phv = [0, 1, 2, 3].map(function (q2) { return aPh[q2][kk]; });
     return { key: g.key, short: fx_shortName_(P, g.key), members: g.idx.map(function (ii) { return fx_shortName_(P, items[ii]); }), dim: d.dims[g.idx[0]],
-             qtot: gQ[kk], ref: cfg.ref[g.key], fixed: cfg.fixed[g.key], part: fx_round_(gPart[kk], 4), w: fx_round_(gW[kk] * 100, 4),
-             priceHT: fx_round_(gPriceHT[kk], 4), priceTTC: fx_round_(gPriceHT[kk] * (1 + cfg.tva / 100), 4), valHT: fx_round_(vh, 2),
-             ph: [0, 1, 2, 3].map(function (q2) { return fx_round_(vh * cfg.pct[q2] / 100, 2); }) };
+             qtot: gQ[kk], ref: cfg.ref[g.key], fixed: cfg.fixed[g.key], part: aPart[kk], w: aW[kk],
+             priceHT: fx_round_(gPriceHT[kk], 4), priceTTC: fx_round_(gPriceHT[kk] * (1 + cfg.tva / 100), 4),
+             valHT: fx_round_(phv[0] + phv[1] + phv[2] + phv[3], 2), ph: phv };
   });
   return { code: P.code, name: P.name, source: pr.source, srcReal: rr.source, items: items.map(function (it, ii) { return { short: fx_shortName_(P, it), dim: d.dims[ii] }; }), cfg: cfg, st: st, warnings: warn, errors: errors,
-           value: { ttc: fx_round_(vTTC, 2), ht: fx_round_(vHT, 2), sumHT: fx_round_(gValHT.reduce(function (a, x) { return a + x; }, 0), 2), restPose: fx_round_(restPose, 4) },
+           value: { ttc: fx_round_(vTTC, 2), ht: fx_round_(vHT, 2), sumHT: fx_round_(groups.reduce(function (a, x) { return a + x.valHT; }, 0), 2), restPose: fx_round_(restPose, 4) },
            groups: groups, blocks: blocks, totals: totals, inv: inv, mere: mere, mctx: mctx, nextN: nextN, prevN: prev ? prev.n : 0, amtK: amtK, cum: cum };
 }
 
