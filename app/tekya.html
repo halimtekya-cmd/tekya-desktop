@@ -1833,6 +1833,35 @@ function fx_api_updateLast(pw, code, cfgIn, stIn) {
   });
 }
 
+/* ===== Sous-traitants (annuaire, contrats, situations) : stockage générique dans la table « fact » ===== */
+function st_api_data(pw, code) {
+  var P = fx_readProject_(code), d = P.data, n = d.items.length;
+  var pr = fx_readProposer_(P.code, d), nb = pr.rows.length, rr = fx_readRealiser_(P.code, d, nb);
+  return { id: P.id, code: P.code, name: P.name, items: d.items.map(function (it) { return fx_shortName_(P, it); }), full: d.items.map(String), dims: d.dims,
+           desig: FX_CFG.DESIG, blocks: pr.rows.map(function (r) { return r.n; }), prop: pr.rows.map(function (r) { return r.q; }), real: rr.rows };
+}
+function st_api_list(pw) {
+  return fx_storeRead_().rows.filter(function (x) { return x.kind === 'stp' || x.kind === 'stc' || x.kind === 'sts'; })
+    .map(function (x) { return { id: x.id, pid: x.pid, kind: x.kind, n: x.n, ts: x.ts, obj: x.obj }; });
+}
+function st_api_put(pw, kind, pid, id, n, obj) {
+  if (['stp', 'stc', 'sts'].indexOf(kind) < 0) throw new Error('Type inconnu');
+  return fx_withLock_(function () {
+    var S = fx_storeRead_(), found = null;
+    if (id) S.rows.forEach(function (x) { if (x.id === String(id)) found = x; });
+    var rowNum = found ? found.row : Math.max(2, S.sh.getLastRow() + 1), nid = found ? found.id : Utilities.getUuid();
+    fx_storeWrite_(S.sh, rowNum, [nid, String(pid || ''), kind, n == null ? '' : n, Date.now()], obj);
+    return nid;
+  });
+}
+function st_api_del(pw, id) {
+  return fx_withLock_(function () {
+    var S = fx_storeRead_(), cnt = 0;
+    S.rows.slice().reverse().forEach(function (x) { if (x.id === String(id) || (x.kind === 'sts' && x.pid === String(id)) || (x.kind === 'stc' && x.obj && x.obj.sid === String(id))) { S.sh.deleteRow(x.row); cnt++; } });
+    return cnt;
+  });
+}
+
 /* ===== adaptations locales de la facturation ===== */
 fx_guard_=function(){};   // pas de mot de passe dans l'application de bureau
 fx_today_=function(){ return new Date().toLocaleDateString('sv'); };
@@ -1843,7 +1872,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const noYet=()=>{throw new Error('هذه الوظيفة تأتي في الدفعة 3')};
 const API={apiList,apiSave,apiDelete,apiAddReal,apiDelReal,apiSetRealItem,apiSetRealBloc,apiAddTransfer,apiDelTransfer,apiAddIncrease,apiDelIncrease,chantierLocations,
  apiListOrders:()=>[], apiCreateOrder:noYet, apiDeleteOrder:noYet,
- fx_api_open,fx_api_sits,fx_api_calc,fx_api_saveCfg,fx_api_saveSituation,fx_api_getSituation,fx_api_deleteLast,fx_api_reportAll,fx_api_loadLast,fx_api_calcEdit,fx_api_updateLast,
+ fx_api_open,fx_api_sits,fx_api_calc,fx_api_saveCfg,fx_api_saveSituation,fx_api_getSituation,fx_api_deleteLast,fx_api_reportAll,fx_api_loadLast,fx_api_calcEdit,fx_api_updateLast,st_api_data,st_api_list,st_api_put,st_api_del,
  apiGetPause:()=>{try{return localStorage.getItem(PKEY)==='1'}catch(e){return false}},
  apiSetPause:f=>{localStorage.setItem(PKEY,f?'1':'0');return {ok:true,paused:!!f}},
  apiPrintPdf:d=>{const h='<!doctype html><meta charset="utf-8"><title>'+esc(d.fileName||d.title)+'</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial}table{border-collapse:collapse;margin:auto}td{border:1px solid #000;padding:3px 6px;text-align:center;font-size:'+(d.rows[0].length<=12?'13px':'9px')+'}</style><h3>'+esc(d.title)+'</h3><table>'+d.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table><script>onload=()=>print()<\/script>';
