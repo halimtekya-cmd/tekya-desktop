@@ -1708,7 +1708,7 @@ function fx_compute_(P, cfg, st, prev) {
 
 
 /* ---------- facture « société mère » : par bloc et par article, chaque article = 100 % ---------- */
-var FX_MERE_LAB = ['F/P FENETRE INTERIEUR LOGEMENTS', 'F/P PORTES ET FENETRES (CHASSIS SDB-WC, CAGE D\'ESCALIERS)', 'F/P MONTAGE VERRE', 'F/P MONTAGE ACCESSOIRE-REGLAGE ET SILICONE', 'RECEPTION ET MISE EN SERVICE'];
+var FX_MERE_LAB = ['F/P FENETRE INTERIEUR LOGEMENTS', 'F/P PORTES LOGEMENTS / F/P FENETRE CHASIS SDB-WC / F/P FENETRE CAGE DE ESCALIERS', 'F/P MONTAGE VERRE', 'F/P MONTAGE ACCESSOIRE-REGLAGE ET SILICONE', 'RECEPTION ET MISE EN SERVICE'];
 function fx_mere_(c, cumK, prevK) {
   var T = FX_MERE_LAB.map(function (l, t) { return { id: t + 1, label: l, blk: {} }; }), b, i, k, nb = c.bn.length;
   function tk(i2, k2) { return k2 === 0 ? (c.fixed[c.gi[i2]] ? 0 : 1) : k2 + 1; }

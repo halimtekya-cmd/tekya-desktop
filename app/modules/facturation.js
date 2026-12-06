@@ -742,7 +742,7 @@ function mereHTML(m, inv, draft) {
   var t = inv.t || {}, pct = function (x) { return fmt(x, 2) + ' %'; }, e = MY.esc, dte = MY.dmy(inv.date), n = MY.n2(inv.n);
   var cl = e(String(inv.client || '').trim()), em = e(String(inv.emetteur || '').trim()), pj = e(inv.name || inv.code), P = [];
   var dr = draft ? '<div class="draft">BROUILLON</div>' : '';
-  var sg = function (a) { return '<table class="sg" style="width:100%"><tr>' + a.map(function (x) { return '<td>' + e(x) + '</td>'; }).join('') + '</tr></table>'; };
+  var sg = function (a) { return '<table class="sg" style="width:100%"><tr>' + a.map(function (x) { return '<td>' + (x.indexOf('<br>') >= 0 ? x : e(x)) + '</td>'; }).join('') + '</tr></table>'; };
   P.push('<div class="page">' + dr + '<div class="st" style="text-align:center">RAPPORT DE SITUATION — SOUS-TRAITANT</div><table class="sm">' +
     [['NOM DU PROJET', pj], ['LIEU DU PROJET', ''], ['SOUS-TRAITANT', em.split('\n')[0]], ['TACHE DU SOUS-TRAITANT', 'F/P TRAVAUX PVC ALUMINIUM'], ['N° SITUATION', n], ['DATE DE SITUATION', dte],
      ['DATE DE CONTRAT', ''], ['DATE DEBUT DES TRAVAUX', ''], ['DATE FIN DES TRAVAUX', ''], ['DELAIS DE REALISATION', ''], ['MONTANT DU CONTRAT (HT)', fmt(m.tot.contract)]]
@@ -766,14 +766,17 @@ function mereHTML(m, inv, draft) {
   P.push('<div class="page">' + dr + '<div class="st">RECAP GENERALE — SITUATION N° ' + n + ' — ' + dte + '</div><div class="pj"><b>CHANTIER :</b> ' + pj + '</div>' +
     '<table><thead><tr><th>N°</th><th>DESIGNATION</th><th>REALISATION %</th><th>MONTANT DE CONTRAT</th><th>MONTANT PRECEDENT</th><th>MONTANT MOIS</th><th>MONTANT CUMULE</th></tr></thead><tbody>' + rc + '</tbody></table>' +
     sg(['SOUS-TRAITANT', 'CHEF DE CHANTIER', 'OFFICE TECHNIQUE']) + '</div>');
-  var at = '';
   m.tasks.forEach(function (x) {
-    at += '<table class="sm"><thead><tr><th colspan="12" class="l">' + x.id + ' — ' + e(x.label) + ' (prix du logement HT : ' + fmt(x.unit) + ')</th></tr>' +
-      '<tr><th>BLOC</th><th>LOGTS</th><th>MONTANT DU BLOC</th><th>% PRECEDENT</th><th>% MOIS</th><th>% CUMULE</th><th>MONTANT PRECEDENT</th><th>MONTANT MOIS</th><th>MONTANT CUMULE</th></tr></thead><tbody>' +
-      x.rows.map(function (r) { return '<tr><td>' + e(r.n) + '</td><td>' + fmt(r.logs, 0) + '</td><td class="r">' + fmt(r.C) + '</td><td>' + fmt(r.pPrev, 0) + '%</td><td>' + fmt(r.pCum - r.pPrev, 0) + '%</td><td>' + fmt(r.pCum, 2) + '%</td><td class="r">' + fmt(r.prev) + '</td><td class="r">' + fmt(r.month) + '</td><td class="r">' + fmt(r.cum) + '</td></tr>'; }).join('') +
-      '<tr class="tot"><td colspan="2">S/TOTAL</td><td class="r">' + fmt(x.contract) + '</td><td colspan="3"></td><td class="r">' + fmt(x.prev) + '</td><td class="r">' + fmt(x.month) + '</td><td class="r">' + fmt(x.cum) + '</td></tr></tbody></table>';
+    if (!x.rows.length) return;
+    var d2 = dte, lg = '<br>';
+    P.push('<div class="page">' + dr + '<div class="pj"><b>CHANTIER :</b> ' + pj + '</div><div class="pj"><b>SOUS-TRAITANT :</b> ' + em.split('\n')[0] + '</div>' +
+      '<div class="st" style="text-align:center;border:2px solid #444;background:#e3e6e9;padding:6px;margin:12px 0">ATTACHEMENT N° ' + n + ' ARRETE AU ' + d2 + '</div>' +
+      '<table style="font-size:12px"><thead><tr><th colspan="5" style="background:#cfd5da;font-size:12.5px">' + e(x.label).replace(/ \/ /g, '<br>') + '</th></tr>' +
+      '<tr><th>BLOC</th><th>Nombre de<br>Logements</th><th>Précédant</th><th>Dans le Mois</th><th>Cumulé</th></tr></thead><tbody>' +
+      x.rows.map(function (r) { return '<tr><td>' + e(r.n) + '</td><td>' + fmt(r.logs, 0) + '</td><td>' + fmt(r.pPrev, 2) + '%</td><td>' + fmt(r.pCum - r.pPrev, 2) + '%</td><td>' + fmt(r.pCum, 2) + '%</td></tr>'; }).join('') +
+      '<tr class="tot"><td colspan="2">S/TOTAL</td><td>' + fmt(x.pPrev, 2) + '%</td><td>' + fmt(x.pCum - x.pPrev, 2) + '%</td><td>' + fmt(x.pCum, 2) + '%</td></tr></tbody></table>' +
+      sg(['Sous-traitant<br>' + em.split('\n')[0], 'CONDUCTEUR DE TRAVAUX', 'INGENIEUR DE SUIVI']) + sg(['Service Technique', 'Chef de projet']) + '</div>');
   });
-  P.push('<div class="page">' + dr + '<div class="st">ATTACHEMENT — SITUATION N° ' + n + ' — ' + dte + '</div><div class="pj"><b>CHANTIER :</b> ' + pj + '</div>' + at + sg(['SOUS-TRAITANT', 'CHEF DE CHANTIER', 'OFFICE TECHNIQUE']) + '</div>');
   var blank = function (ti) { var r = ''; for (var i = 0; i < 8; i++) r += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>'; return '<table class="sm"><thead><tr><th colspan="6" class="l">' + ti + '</th></tr><tr><th>DATE</th><th class="l">DESIGNATION</th><th>UNIT</th><th>Q</th><th>P/U</th><th>TOTAL (DA)</th></tr></thead><tbody>' + r + '<tr class="tot"><td colspan="5" class="r">GENERAL TOTAL</td><td></td></tr></tbody></table>'; };
   P.push('<div class="page">' + dr + '<div class="pj"><b>CHANTIER :</b> ' + pj + ' — <b>SITUATION N° :</b> ' + n + ' — <b>DATE :</b> ' + dte + '</div>' + blank('RECAPITULATIF DES RESTAURATION') + blank('RECAPITULATIF DES PENALITES') + blank('RECAPITULATIF DES MATERIAUX') + blank('MAIN D\'ŒUVRE') + sg(['S/TRAITANT', 'CHEF DE CHANTIER', 'OFFICE TECHNIQUE']) + '</div>');
   return P.join('');
