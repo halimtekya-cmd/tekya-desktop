@@ -41,8 +41,19 @@
     const ex = {}; EXK.forEach(k => ex[k] = 0);
     return {date: today(), blocks, supp: 0, ex};
   }
+  /* part (en %) déjà facturée aux AUTRES sous-traitants du projet pour une cellule bloc / élément / phase (cumul de leur dernière situation) */
+  function shareSum(others, bn, k, i) {
+    let sum = 0; const who = [];
+    (others || []).forEach(o => {
+      const a = o.amtK && o.amtK[bn] && o.amtK[bn][i] && o.amtK[bn][i][k] || 0; if (!(a > 0)) return;
+      const b = o.st && o.st.blocks && o.st.blocks[bn], v = b && b.pp && b.pp[k] ? b.pp[k][i] : 100;
+      const s = v == null || v === '' ? 100 : Math.max(0, Math.min(100, num(v)));
+      sum += s; who.push(o.who + ' ' + fmt(s, 0) + '%');
+    });
+    return {sum, who};
+  }
   function comp(C, D, st, prev, others) {
-    const n = D.items.length, pct = C.ph.map(num), errors = [], warn = [], missing = {}, amtK = {}, blocks = [];
+    const n = D.items.length, pct = C.ph.map(num), errors = [], warn = [], missing = {}, amtK = {}, blocks = [], conf = [];
     const sum = pct.reduce((a, b) => a + b, 0);
     if (Math.abs(sum - 100) > 0.001) errors.push('Taux de paiement : somme ' + fmt(sum, 2) + ' au lieu de 100');
     let cum = 0;
@@ -55,6 +66,8 @@
           if (!blk.ph[k] || blk.off[k][i] || !(real > 0)) continue;
           if (!(price > 0)) { missing[D.items[i]] = 1; continue; }
           cell[k] = r2(real * price * pct[k] / 100 * blk.pp[k][i] / 100); bsum += cell[k];
+          const sh = shareSum(others, bn, k, i);
+          if (sh.sum > 0 && blk.pp[k][i] + sh.sum > 100 + 1e-9) conf.push('Bloc ' + bn + ' · ' + D.items[i] + ' · ' + C.phN[k] + ' : ' + fmt(blk.pp[k][i], 0) + ' % + ' + sh.who.join(' + ') + ' = ' + fmt(blk.pp[k][i] + sh.sum, 0) + ' % (maximum 100 %)');
         }
         if (real > prop + 1e-9) warn.push('Bloc ' + bn + ' · ' + D.items[i] + ' : réalisé (' + real + ') supérieur au proposé (' + prop + ').');
         row.push(cell);
@@ -85,7 +98,7 @@
           }
         });
         if (!bl.length || !(price > 0)) continue;
-        lines.push({i, code: D.full[i], desig: desig(D, i), dim: D.dims[i], phase: C.phN[k], blArr: bl, qty: r2(sumD * 100 / (price * pct[k])), pct: pct[k], price, amt: r2(sumD)});
+        lines.push({i, code: D.full[i], desig: nomFr(D, i), dim: D.dims[i], phase: C.phN[k], blArr: bl, qty: r2(sumD * 100 / (price * pct[k])), pct: pct[k], price, amt: r2(sumD)});
       }
     }
     ops.sort((x, y) => (x.b - y.b) || (x.i - y.i) || (x.k - y.k));
@@ -96,15 +109,23 @@
     EXK.forEach(x => { exPrev[x] = prev && prev.exCum ? num(prev.exCum[x]) : 0; exAct[x] = r2(num(st.ex[x])); exCum[x] = r2(exPrev[x] + exAct[x]); exSum += exAct[x]; });
     const net = r2(base - retAct - exSum);
     if (base < 0) warn.push('Situation négative (' + fmt(base) + ') : le cumul est inférieur au précédent.');
-    (others || []).forEach(o => {
-      Object.keys(o.amtK || {}).forEach(bn => { if (!amtK[bn]) return; (o.amtK[bn] || []).forEach((c, i) => (c || []).forEach((v, k) => {
-        if (v > 0 && amtK[bn][i] && amtK[bn][i][k] > 0) warn.push('Bloc ' + bn + ' · ' + D.items[i] + ' · ' + C.phN[k] + ' : déjà facturé à ' + o.who + '.');
-      })); });
-    });
+    if (conf.length) errors.push('Quantités déjà facturées à un autre sous-traitant du projet (' + conf.length + ' cellule(s)) : ' + conf.slice(0, 6).join(' ; ') + (conf.length > 6 ? ' …' : '') + ' — corrigez les % ou décochez la phase.');
     const t = {cum, prevCum, act: r2(cum - prevCum), suppCum, prevSupp, suppAct: r2(suppCum - prevSupp), baseCum, basePrev, base, retPct, retCum, retPrev, retAct, exCum, exPrev, exAct, exSum: r2(exSum), net};
     return {errors, warn, blocks, amtK, lines, ops, det, t, cum, pct, nextN: prev ? prev.n + 1 : 1};
   }
-  const desig = (D, i) => D.desig[String(D.items[i]).replace(/[DG]$/, '')] || D.items[i];
+  /* désignation en français : bibliothèque SCHEMA (champ FR) > table de désignations de la facturation > code de l'élément */
+  const desig = (D, i) => (D.fr && D.fr[i]) || D.desig[String(D.items[i]).replace(/[DG]$/, '')] || D.items[i];
+  const sens = (D, i) => { const m = /\d([DG])$/i.exec(String(D.items[i])); return m ? (m[1].toUpperCase() === 'D' ? 'ouverture droite' : 'ouverture gauche') : ''; };
+  const nomFr = (D, i) => (D.fr && D.fr[i]) ? D.fr[i] : desig(D, i) + (sens(D, i) ? ' — ' + sens(D, i) : '');
+  function enrich(D) {
+    D.fr = D.items.map(() => '');
+    try {
+      const p = ((W() && W().state.projects) || []).find(x => String(x.code) === String(D.code)), lib = X && X.getLib ? X.getLib() : null;
+      if (p && lib && Array.isArray(p.pics) && p.items && p.items.length === D.items.length)
+        D.fr = D.items.map((_, i) => { const k = X.key(p.pics[i]), d = k && lib.desig && lib.desig[k]; return d && d.fr ? String(d.fr).trim() : ''; });
+    } catch (e) { /* bibliothèque indisponible : désignations de la table */ }
+    return D;
+  }
 
   /* ================= facture (4 pages, format de l'ancienne situation du sous-traitant) ================= */
   function blocList(a) {
@@ -165,8 +186,8 @@
     const M = MY(), f = fmt, e = esc;
     const tab = (h, rows) => '<table><tr>' + h.map(x => '<th>' + x + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map((c, i) => '<td' + (r.cls && r.cls[i] ? ' class="' + r.cls[i] + '"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
     const items = D.items.map((s, i) => ({s, i}));
-    const t2 = tab(['DESIGNATION', 'DIMENSIONS', 'NOMBRE PAR LOGEMENT F3', 'NOMBRE PAR LOGEMENT F4'], items.map(o => [e(D.full[o.i]), e(D.dims[o.i]), e((C.cnt[o.s] || [])[0] || ''), e((C.cnt[o.s] || [])[1] || '')]));
-    const t8 = tab(['DESIGNATION', 'DIMENSIONS', 'PRIX UNITAIRE'], items.map(o => [e(D.full[o.i]) + ' ' + e(desig(D, o.i)), e(D.dims[o.i]), f(num(C.price[o.s]), 2)]));
+    const t2 = tab(['DESIGNATION', 'DIMENSIONS', 'NOMBRE PAR LOGEMENT F3', 'NOMBRE PAR LOGEMENT F4'], items.map(o => [e(nomFr(D, o.i)) + ' (' + e(D.full[o.i]) + ')', e(D.dims[o.i]), e((C.cnt[o.s] || [])[0] || ''), e((C.cnt[o.s] || [])[1] || '')]));
+    const t8 = tab(['DESIGNATION', 'DIMENSIONS', 'PRIX UNITAIRE'], items.map(o => [e(nomFr(D, o.i)) + ' (' + e(D.full[o.i]) + ')', e(D.dims[o.i]), f(num(C.price[o.s]), 2)]));
     const t5 = tab(C.phN.map(e), [C.ph.map(p => '<b>' + f(num(p), 0) + ' %</b>')]);
     const m = num(C.montant), spon = C.sponsor;
     const art = (n, t, body) => '<h3>Article ' + n + ' – ' + t + '</h3>' + body;
@@ -265,7 +286,7 @@
     h += '<h2>Taux de paiement du sous-traitant</h2><div class="card"><table><tr>' + [0, 1, 2, 3].map(k => '<th><input data-o="con" data-f="phN" data-i="' + k + '" value="' + esc(C.phN[k]) + '"></th>').join('') + '<th>Total</th></tr><tr>' + [0, 1, 2, 3].map(k => '<td><input data-o="con" data-f="ph" data-i="' + k + '" value="' + esc(C.ph[k]) + '"></td>').join('') + '<td id="st-phs"></td></tr></table><p class="sm">Pourcentage de l\'honoraire (prix de l\'élément) payé à chaque phase. Indépendant des taux de la facture de l\'entreprise.</p></div>';
     h += '<h2>Blocs attribués</h2><div class="card">' + (D ? '<div class="chips" id="st-chips">' + chips() + '</div><p><input id="st-range" placeholder="Ex. 1-15, 20, 22-30" style="max-width:260px"> <button data-a="rangeAdd">Ajouter</button> <button data-a="rangeAll">Tous</button> <button data-a="rangeNone">Aucun</button> <span id="st-bcnt" class="sm"></span></p>' : '<span class="sm">Chargement du projet…</span>') + '</div>';
     h += '<h2>Prix unitaires et quantités par logement</h2><div class="card"><table><tr><th>Élément</th><th>Désignation</th><th>Dimensions</th><th>Prix unitaire (DA)</th><th>Nombre / logement F3</th><th>Nombre / logement F4</th></tr>';
-    if (D) D.items.forEach((s, i) => { h += '<tr><td><b>' + esc(D.full[i]) + '</b></td><td class="l">' + esc(desig(D, i)) + '</td><td>' + esc(D.dims[i]) + '</td><td><input data-o="con" data-p="' + esc(s) + '" value="' + esc(C.price[s]) + '"></td><td><input data-o="con" data-c="' + esc(s) + '" data-j="0" value="' + esc((C.cnt[s] || [])[0] || '') + '"></td><td><input data-o="con" data-c="' + esc(s) + '" data-j="1" value="' + esc((C.cnt[s] || [])[1] || '') + '"></td></tr>'; });
+    if (D) D.items.forEach((s, i) => { h += '<tr><td><b>' + esc(D.full[i]) + '</b></td><td class="l">' + esc(nomFr(D, i)) + '</td><td>' + esc(D.dims[i]) + '</td><td><input data-o="con" data-p="' + esc(s) + '" value="' + esc(C.price[s]) + '"></td><td><input data-o="con" data-c="' + esc(s) + '" data-j="0" value="' + esc((C.cnt[s] || [])[0] || '') + '"></td><td><input data-o="con" data-c="' + esc(s) + '" data-j="1" value="' + esc((C.cnt[s] || [])[1] || '') + '"></td></tr>'; });
     h += '</table><p id="st-ctl" class="sm"></p></div><p><button class="p" data-a="conSave">Enregistrer</button> <button data-a="conPdf">Contrat PDF</button> ' + (S.conId ? '<button class="p" data-a="sitOpen" data-id="' + S.conId + '">Situations ›</button>' : '') + '</p>';
     return h;
   }
@@ -276,7 +297,11 @@
     let t3 = 0, t4 = 0; D.items.forEach(s => { t3 += q(s, 0) * num(C.price[s]); t4 += q(s, 1) * num(C.price[s]); });
     const e = root.querySelector('#st-ctl'); if (e) e.innerHTML = 'Contrôle (éléments comptés par logement uniquement) : F3 = <b>' + fmt(t3) + '</b> · F4 = <b>' + fmt(t4) + '</b> · total = <b>' + fmt(t3 + t4) + '</b> DA' + (num(C.montant) && Math.abs(t3 + t4 - num(C.montant)) > 0.5 ? ' <span class="warn">— différent du montant du contrat (' + fmt(num(C.montant)) + ') : les éléments « par étage » / « en RDC » ne sont pas comptés.</span>' : '');
     const p = root.querySelector('#st-phs'); if (p) { const s = C.ph.reduce((a, b) => a + num(b), 0); p.innerHTML = '<b class="' + (Math.abs(s - 100) < 0.001 ? 'ok' : 'bad') + '">' + fmt(s, 2) + ' %</b>'; }
-    const b = root.querySelector('#st-bcnt'); if (b) b.textContent = C.blocks.length + ' bloc(s) : ' + blocList(C.blocks);
+    const b = root.querySelector('#st-bcnt');
+    if (b) {
+      const ov = []; S.cons.forEach(c => { if (c.id === S.conId || c.obj.code !== C.code) return; const cm = (c.obj.blocks || []).filter(x => C.blocks.indexOf(x) >= 0); if (cm.length) ov.push(subName(c.obj.sid) + ' (blocs ' + blocList(cm) + ')'); });
+      b.innerHTML = esc(C.blocks.length + ' bloc(s) : ' + blocList(C.blocks)) + (ov.length ? ' <span class="warn">⚠ blocs déjà attribués à : ' + esc(ov.join(' ; ')) + ' — chaque phase/élément ne pourra être facturé qu\'une fois au total (100 %).</span>' : '');
+    }
   }
 
   /* ---------- situations ---------- */
@@ -290,10 +315,17 @@
   }
   const open_ = {};
   function ppOf(blk, k, i) { return blk.pp[k][i]; }
+  const oth = (bn, k, i) => { const s = shareSum(S.others, bn, k, i); return s.sum > 0 ? '<div class="sm warn">autres : ' + esc(s.who.join(' + ')) + '</div>' : ''; };
+  /* quand on coche une phase, ne proposer que le reste disponible si un autre sous-traitant a déjà facturé la cellule */
+  function fitOthers(bn, k) {
+    const D = S.D, b = D.blocks.indexOf(Number(bn)); if (b < 0) return;
+    D.items.forEach((_, i) => { const s = shareSum(S.others, bn, k, i).sum; if (s > 0 && D.real[b][i] > 0) { const blk = S.st.blocks[bn]; blk.pp[k][i] = Math.min(blk.pp[k][i], Math.max(0, 100 - s)); } });
+  }
   function refresh() {
     const C = S.con, D = S.D, ex = S.edit ? S.prevOfLast : S.prev;
     const others = [];
-    S.cons.forEach(c => { if (c.id === S.cid || c.obj.code !== C.code) return; const l = lastOf(c.id); if (l) others.push({amtK: l.obj.amtK, who: subName(c.obj.sid)}); });
+    S.cons.forEach(c => { if (c.id === S.cid || c.obj.code !== C.code) return; const l = lastOf(c.id); if (l) others.push({amtK: l.obj.amtK, st: l.obj.st, who: subName(c.obj.sid)}); });
+    S.others = others;
     S.cur = comp(C, D, S.st, ex, others);
     const R = S.cur, y = root.scrollTop;
     let bt = '<table><tr><th>Bloc</th><th>REALISER / PROPOSER</th>' + [0, 1, 2, 3].map(k => '<th>' + esc(C.phN[k]) + ' ' + fmt(num(C.ph[k]), 0) + '%</th>').join('') + '<th>% cumulé</th><th>Montant</th><th></th></tr>';
@@ -305,7 +337,7 @@
         bt += '<tr><td colspan="9" style="padding:6px"><table><tr><th>Élément</th><th>PROPOSER</th><th>REALISER</th>' + [0, 1, 2, 3].map(k => '<th>' + esc(C.phN[k]) + '</th>').join('') + '</tr>';
         D.items.forEach((s, i) => {
           if (!(b.prop[i] > 0 || b.real[i] > 0)) return;
-          bt += '<tr class="' + (b.real[i] > 0 ? 'full' : '') + '"><td><b>' + esc(D.full[i]) + '</b></td><td>' + fmt(b.prop[i], 0) + '</td><td>' + fmt(b.real[i], 0) + '</td>' + [0, 1, 2, 3].map(k => '<td class="' + (blk.pp[k][i] < 100 && !blk.off[k][i] ? 'part' : '') + '"><input type="checkbox" data-a="off" data-b="' + b.n + '" data-k="' + k + '" data-i="' + i + '"' + (blk.off[k][i] ? '' : ' checked') + '><input class="pp" type="number" min="0" max="100" step="any" data-a="pp" data-b="' + b.n + '" data-k="' + k + '" data-i="' + i + '" value="' + blk.pp[k][i] + '">%</td>').join('') + '</tr>';
+          bt += '<tr class="' + (b.real[i] > 0 ? 'full' : '') + '"><td><b>' + esc(D.full[i]) + '</b></td><td>' + fmt(b.prop[i], 0) + '</td><td>' + fmt(b.real[i], 0) + '</td>' + [0, 1, 2, 3].map(k => '<td class="' + (blk.pp[k][i] < 100 && !blk.off[k][i] ? 'part' : '') + '"><input type="checkbox" data-a="off" data-b="' + b.n + '" data-k="' + k + '" data-i="' + i + '"' + (blk.off[k][i] ? '' : ' checked') + '><input class="pp" type="number" min="0" max="100" step="any" data-a="pp" data-b="' + b.n + '" data-k="' + k + '" data-i="' + i + '" value="' + blk.pp[k][i] + '">%' + oth(b.n, k, i) + '</td>').join('') + '</tr>';
         });
         bt += '</table></td></tr>';
       }
@@ -324,7 +356,7 @@
   function makeInv(R, st) {
     const C = S.con, D = S.D, sub = (S.dir.find(x => x.id === C.sid) || {obj: {nom: ''}}).obj;
     return {n: S.edit ? lastOf(S.cid).n : R.nextN, date: st.date, sub: sub.nom, code: C.code, pname: D.name, emet: C.emet, t: R.t, lines: R.lines, ops: R.ops, det: R.det, phN: C.phN.slice(), phased: R.lines.some(l => l.phase !== R.lines[0].phase),
-      full: D.full, dims: D.dims, desigs: D.items.map((_, i) => desig(D, i)), draft: true};
+      full: D.full, dims: D.dims, desigs: D.items.map((_, i) => nomFr(D, i)), draft: true};
   }
   function showInv(inv) {
     const el = root.querySelector('#st-prev'); if (!el) return;
@@ -349,11 +381,11 @@
   function parseRange(t) { const out = []; String(t).split(/[,;\s]+/).forEach(p => { const m = /^(\d+)(?:\s*[-–àa]\s*(\d+))?$/.exec(p.trim()); if (!m) return; const a = +m[1], b = +(m[2] || m[1]); for (let x = Math.min(a, b); x <= Math.max(a, b); x++) out.push(x); }); return out; }
   async function loadProject(code) {
     S.D = null; msg('Chargement du projet…');
-    S.D = await run('st_api_data', code); msg('');
+    S.D = enrich(await run('st_api_data', code)); msg('');
   }
   async function enterSit(cid) {
     const c = S.cons.find(x => x.id === cid); S.cid = cid; S.con = JSON.parse(JSON.stringify(c.obj)); S.conId = cid;
-    msg('Chargement…'); S.D = await run('st_api_data', S.con.code);
+    msg('Chargement…'); S.D = enrich(await run('st_api_data', S.con.code));
     const last = lastOf(cid); S.prev = last ? last.obj : null; S.edit = false; S.shown = null;
     S.st = blankSt(S.con, S.D, S.prev); S.st.date = today(); S.view = 'sit'; S.msg = ''; render();
   }
@@ -390,7 +422,7 @@
       }
       if (a === 'sitOpen') { if (S.view === 'con' && S.conId === id) { await run('st_api_put', 'stc', S.D.id, S.conId, '', S.con); await load(); } return enterSit(id); }
       if (a === 'tog') { const b = t.getAttribute('data-b'); open_[b] = !open_[b]; return refresh(); }
-      if (a === 'phAll') { const k = +t.getAttribute('data-k'); S.con.blocks.forEach(b => S.st.blocks[b].ph[k] = 1); return refresh(); }
+      if (a === 'phAll') { const k = +t.getAttribute('data-k'); S.con.blocks.forEach(b => { S.st.blocks[b].ph[k] = 1; fitOthers(b, k); }); return refresh(); }
       if (a === 'phNone') { S.con.blocks.forEach(b => S.st.blocks[b].ph = [0, 0, 0, 0]); return refresh(); }
       if (a === 'view') { const s = S.sits.find(x => x.id === id); S.shown = s.obj.inv; showInv(S.shown); return msg('Situation N° ' + s.n + ' affichée (aperçu).'); }
       if (a === 'pdf') { const s = S.sits.find(x => x.id === id); const r = await pdfOf(s.obj.inv, null, true); return msg('PDF enregistré : ' + r.name); }
@@ -423,9 +455,9 @@
     const t = e.target, a = t.getAttribute && t.getAttribute('data-a');
     try {
       if (a === 'projSel') { await loadProject(t.value); const old = S.con; S.con = defContract(S.D, null); S.con.sid = old.sid; S.con.date = old.date; S.con.blocks = []; render(); return ctl(); }
-      if (a === 'ph') { const b = t.getAttribute('data-b'), k = +t.getAttribute('data-k'); S.st.blocks[b].ph[k] = t.checked ? 1 : 0; return refresh(); }
+      if (a === 'ph') { const b = t.getAttribute('data-b'), k = +t.getAttribute('data-k'); S.st.blocks[b].ph[k] = t.checked ? 1 : 0; if (t.checked) fitOthers(b, k); return refresh(); }
       if (a === 'off') { const b = t.getAttribute('data-b'), k = +t.getAttribute('data-k'), i = +t.getAttribute('data-i'); S.st.blocks[b].off[k][i] = t.checked ? 0 : 1; return refresh(); }
-      if (a === 'pp') { const b = t.getAttribute('data-b'), k = +t.getAttribute('data-k'), i = +t.getAttribute('data-i'); S.st.blocks[b].pp[k][i] = Math.max(0, Math.min(100, num(t.value))); return refresh(); }
+      if (a === 'pp') { const b = t.getAttribute('data-b'), k = +t.getAttribute('data-k'), i = +t.getAttribute('data-i'); S.st.blocks[b].pp[k][i] = Math.max(0, Math.min(100 - shareSum(S.others, b, k, i).sum, num(t.value))); return refresh(); }
     } catch (err) { fail(err); }
     if (t.getAttribute && t.getAttribute('data-o') === 'st') { onInput(e); refresh(); }
   }
