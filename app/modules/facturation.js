@@ -186,7 +186,7 @@
     '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     'table{border-collapse:collapse;width:100%;margin:8px 0;font-size:10px}' +
     'th,td{border:1px solid #888;padding:3px 5px;text-align:center}th{background:#e9eef2;font-weight:bold}' +
-    'td.r,.r{text-align:right}td.l,th.l,.l{text-align:left}.tot td{font-weight:bold}.sec td{background:#f2f4f6}td.nb{border:none}' +
+    'td.r,.r{text-align:right}td.r{white-space:nowrap}td.l,th.l,.l{text-align:left}.tot td{font-weight:bold}.sec td{background:#f2f4f6}td.nb{border:none}' +
     '.hb{border:1px solid #111;margin-bottom:8px}.ht{text-align:center;font-weight:bold;font-size:13px;padding:4px;border-bottom:1px solid #111}' +
     '.he{text-align:center;font-size:9.5px;white-space:pre-wrap;padding:3px}' +
     '.st{font-weight:bold;font-size:13px;margin:6px 0 4px}.pj{margin-bottom:4px;line-height:1.35}.cl{margin-bottom:6px;line-height:1.35;white-space:normal}' +
@@ -945,7 +945,7 @@ window.fxReportPdf = function () {
     'body{font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#111;margin:0}' +
     'table{border-collapse:collapse;width:100%;margin-bottom:6px;font-size:9px}' +
     'th,td{border:1px solid #999;padding:2px 4px;text-align:center}th{background:#e9eef2}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-    'td.r{text-align:right}.tot td{font-weight:bold}' +
+    'td.r{text-align:right;white-space:nowrap}.tot td{font-weight:bold}' +
     '.ttl{text-align:center;font-weight:bold;font-size:12px;border:1px solid #111;padding:4px;margin-bottom:6px}' +
     'h4{margin:8px 0 3px;font-size:11px}.page{page-break-after:always}.page:last-child{page-break-after:auto}.noprint{display:none}';
   var name = 'RAPPORT PROJETS ' + new Date().toLocaleString('sv').slice(0, 16).replace(':', '');
