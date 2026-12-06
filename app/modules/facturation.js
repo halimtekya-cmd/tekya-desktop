@@ -203,13 +203,13 @@
   window.__fxMY = MY;
 
   /* ===== styles + page d'origine ===== */
-  const EXTRA_CSS = '\n#fx_invoice iframe.fxf{display:block;width:100%;border:0;background:#fff;min-height:300px}\n#fx_invoice.fxif{padding:0}\n#fx-root th:first-child,#fx-root td:first-child{position:static;background:inherit;text-align:center;font-weight:inherit}\n#fx-root th:first-child{background:#1d2a34}\n#fx-root td.l{text-align:left}';
+  const EXTRA_CSS = '\n#fx_invoice iframe.fxf{display:block;width:100%;border:0;background:#fff;min-height:300px}\n#fx_invoice.fxif{padding:0}\n#fx-root th:first-child,#fx-root td:first-child{position:static;background:inherit;text-align:center;font-weight:inherit}\n#fx-root th:first-child{background:#1d2a34}\n#fx-root td.l{text-align:left}\n#fx-root .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}\n#fx-root .chips label{display:inline-flex;align-items:center;gap:4px;margin:0;padding:3px 9px;border:1px solid var(--line);border-radius:99px;font-size:14px;color:var(--tx);cursor:pointer}\n#fx-root .chips label.bdone{background:#14352f}#fx-root .chips label.bfull{background:#1b5a4c}#fx-root .chips label.sel{border-color:var(--acc)}\n#fx-root td input.qin{width:130px;text-align:right}';
   const st = document.createElement('style');
   st.id = 'fx-style';
   st.textContent = "\n#fx-root{--bg:#10161c;--card:#18212a;--line:#2a3743;--tx:#e8eef3;--mut:#8fa1b0;--acc:#2fb8a4;--warn:#e0a23a;--bad:#e5645a}#fx-root *{box-sizing:border-box}#fx-root{margin:0;position:fixed;inset:0;z-index:99999;overflow:auto;direction:ltr;text-align:left;background:var(--bg);color:var(--tx);font:17px/1.5 \"Segoe UI\",Tahoma,Arial,sans-serif}#fx-root header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}#fx-root header h1{font-size:19px;margin:0 0 0 auto;color:var(--acc)}#fx-root main{max-width:1250px;margin:0 auto;padding:14px}#fx-root.busy main{pointer-events:none;opacity:.6}#fx-root section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}#fx-root h2{font-size:19px;margin:0 0 10px;color:var(--acc)}#fx-root label{display:block;font-size:14px;color:var(--mut);margin-bottom:3px}#fx-root input,#fx-root select,#fx-root textarea,#fx-root button{font:inherit;color:var(--tx);background:#0d1318;border:1px solid var(--line);border-radius:7px;padding:7px 9px}#fx-root input[type=number]{direction:ltr;text-align:right}#fx-root input[type=checkbox]{width:18px;height:18px;padding:0}#fx-root button{cursor:pointer;background:#1d2a34}#fx-root button.pri{background:var(--acc);color:#07201c;border-color:var(--acc);font-weight:600}#fx-root button.bad{border-color:var(--bad);color:var(--bad)}#fx-root button:disabled{opacity:.5;cursor:default}#fx-root .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#fx-root .grid input:not([type=checkbox]),#fx-root .grid textarea,#fx-root .grid select{width:100%}#fx-root .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}#fx-root .wrap{overflow:auto}#fx-root table{border-collapse:collapse;width:100%;font-size:15px}#fx-root th,#fx-root td{border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}#fx-root th{background:#1d2a34;color:var(--mut);font-weight:600}#fx-root td.l{text-align:left}#fx-root td.n{direction:ltr}#fx-root td input:not([type=checkbox]){width:110px;padding:5px 7px}#fx-root .warn{background:#2a2312;border:1px solid var(--warn);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:15px}#fx-root .err{background:#2a1513;border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:15px}#fx-root .warn div,#fx-root .err div{margin:2px 0}#fx-root .pill{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut);font-size:14px}#fx-root .ok{color:var(--acc)}#fx-root .bd{color:var(--bad)}#fx-root .hint{color:var(--mut);font-size:15px;margin-bottom:8px}#fx-root .info{display:flex;flex-wrap:wrap;gap:16px;color:var(--mut);font-size:15px;margin-top:10px}#fx_msg{color:var(--mut);font-size:15px}#fx_invoice{background:#fff;color:#111;border-radius:6px;padding:22px;direction:ltr;font-family:Arial,Helvetica,sans-serif;font-size:14.5px;line-height:1.4}#fx_invoice table{font-size:14px;margin-bottom:10px}#fx_invoice th{background:#e9eef2;color:#111}#fx_invoice th,#fx_invoice td{border:1px solid #999}#fx_invoice .hd{display:flex;justify-content:space-between;gap:20px;margin-bottom:12px}#fx_invoice .hd div{white-space:pre-wrap;flex:1}#fx_invoice h3{text-align:center;margin:10px 0;font-size:16px}#fx_invoice .tot td{font-weight:bold}#fx_invoice .page{margin-bottom:26px}#fx_invoice .ttl{text-align:center;font-weight:bold;font-size:16px;border:1px solid #111;padding:5px;margin-bottom:8px}#fx_invoice .hd2{display:flex;gap:16px;margin-bottom:8px}#fx_invoice .hd2>div{flex:1;white-space:pre-wrap}#fx_invoice .big{font-weight:bold;font-size:17px;margin-bottom:6px}#fx_invoice .sec th{background:#d7dee4;text-align:left}#fx_invoice .sig td{height:70px;vertical-align:top;font-weight:bold;text-align:center;width:33%}#fx_invoice .r{text-align:right}#fx_invoice thead{display:table-header-group}#fx_invoice tr{page-break-inside:avoid}#fx_invoice .sm table{font-size:12px}#fx_invoice .sm th,#fx_invoice .sm td{padding:3px 4px}#fx_invoice .rep h4{margin:12px 0 3px;font-size:13px}#fx_invoice .rep p{margin:2px 0}#fx-root .draft{color:#c0392b;font-weight:bold;text-align:center}\n\n#fx_invoice table{width:100%;table-layout:auto}\n#fx_invoice td,#fx_invoice th{white-space:normal;word-break:normal}\n#fx_invoice td.r{white-space:nowrap}\n#fx-root tr.bdone>td{background:#14352f}\n#fx-root tr.bfull>td{background:#1b5a4c}\n#fx-root td.rdone{color:#7ff0dc;font-weight:700}\n#fx-root .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:6px 0}\n#fx-root .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}\n#fx-root[hidden]{display:none}\n#fx-root .row .noprint{margin:0}\n#fx_invoice .ttl .co{font-weight:normal;font-size:13px;white-space:pre-wrap;margin-top:5px;padding-top:5px;border-top:1px solid #999;line-height:1.45}\n@media print{\n  @page{size:A4 portrait;margin:0}\n  html.fx-open,body.fx-open{height:auto!important;overflow:visible!important;background:#fff!important}\n  body.fx-open > *:not(#fx-root){display:none!important}\n  #fx-root{position:static!important;overflow:visible!important;background:#fff!important;color:#111}\n  #fx-root .noprint,#fx-root header{display:none!important}\n  #fx-root main{padding:0;max-width:none}\n  #fx-root section.inv{border:0;padding:0;background:#fff}\n  #fx_invoice{padding:0}\n  #fx_invoice .page{page-break-after:always;padding:12mm;margin:0}\n  #fx_invoice .page:last-child{page-break-after:auto}\n}\n\n" + EXTRA_CSS;
   document.head.appendChild(st);
   const holder = document.createElement('div');
-  holder.innerHTML = "<div id=\"fx-root\" hidden>\n<header class=\"noprint\">\n  <button id=\"fx_btnClose\">\u2190 Retour</button>\n  <span id=\"fx_msg\"></span>\n  <h1>FACTURATION <span class=\"pill\" id=\"fx_fxTitle\"></span></h1>\n</header>\n<main>\n<div id=\"fx_warns\" class=\"noprint\"></div>\n\n<section class=\"noprint\" id=\"fx_secCfg\" hidden>\n  <h2>1) Valeur du projet et phases</h2>\n  <div class=\"grid\">\n    <div><label>Nombre de logements</label><input id=\"fx_nb\" type=\"number\" min=\"0\"></div>\n    <div><label>Valeur du logement (DA TTC)</label><input id=\"fx_prix\" type=\"number\" min=\"0\"></div>\n    <div><label>TVA %</label><input id=\"fx_tva\" type=\"number\" step=\"0.01\"></div>\n    <div><label>Retenue de garantie % (sur le cumul TTC)</label><input id=\"fx_ret\" type=\"number\" step=\"0.01\"></div>\n    <div><label>\u00c9l\u00e9ment de r\u00e9f\u00e9rence (nb de logements par bloc)</label><select id=\"fx_logItem\"></select></div>\n    <div><label>Quantit\u00e9 de cet \u00e9l\u00e9ment par logement</label><input id=\"fx_logDiv\" type=\"number\" step=\"any\" min=\"0\"></div>\n  </div>\n  <div class=\"wrap\" style=\"margin-top:10px\"><table id=\"fx_tPh\"></table></div>\n  <div class=\"grid\" style=\"margin-top:10px\">\n    <div style=\"grid-column:1/-1\"><label>Titre de la facture</label><input id=\"fx_titre\"></div>\n    <div><label>\u00c9metteur (raison sociale, adresse, RC, NIF, AI, NIS, RIB)</label><textarea id=\"fx_emetteur\" rows=\"5\"></textarea></div>\n    <div><label>Doit au (client : raison sociale, adresse, RC, NIF, NIS, RIB)</label><textarea id=\"fx_client\" rows=\"5\"></textarea></div>\n    <div><label>Signature (cachet de la facture)</label><textarea id=\"fx_sig\" rows=\"5\"></textarea></div>\n  </div>\n  <div id=\"fx_valInfo\" class=\"info\"></div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secEl\" hidden>\n  <h2>2) \u00c9l\u00e9ments : prix de r\u00e9f\u00e9rence et poids dans le projet</h2>\n  <div class=\"hint\">\n    Saisissez un <b>prix de r\u00e9f\u00e9rence</b> par pi\u00e8ce (seules les proportions comptent). Un \u00e9l\u00e9ment peut avoir une <b>part de Pose fixe</b> (% de la valeur du projet, ex. F1 = 30) ;\n    le reste de la Pose est r\u00e9parti entre les autres \u00e9l\u00e9ments selon (prix de r\u00e9f\u00e9rence \u00d7 quantit\u00e9). Le programme en d\u00e9duit le poids, la valeur et le prix complet de chaque pi\u00e8ce.\n    Les \u00e9l\u00e9ments D/G d'un m\u00eame mod\u00e8le forment un seul \u00e9l\u00e9ment.\n  </div>\n  <div class=\"wrap\"><table id=\"fx_tEl\"></table></div>\n  <div class=\"row\">\n    <button id=\"fx_btnCalc\" class=\"pri\">Calculer</button>\n    <button id=\"fx_btnSaveCfg\">Enregistrer les r\u00e9glages</button>\n  </div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secBl\" hidden>\n  <h2>3) Phases termin\u00e9es par bloc (cumulatif)</h2>\n  <div class=\"hint\">\n    Cochez, pour chaque bloc, les phases termin\u00e9es \u00e0 ce jour. La quantit\u00e9 factur\u00e9e est celle du tableau <b>REALISER</b> du bloc. Montant d'une case = quantit\u00e9 REALISER \u00d7 prix de la pi\u00e8ce \u00d7 % de la phase.\n    Le bouton \u00ab \u00c9l\u00e9ments \u00bb ouvre la grille \u00e9l\u00e9ments \u00d7 phases du bloc pour exclure certains \u00e9l\u00e9ments ou saisir le <b>% r\u00e9alis\u00e9</b> d'une phase pour un \u00e9l\u00e9ment (100 % par d\u00e9faut) ; \u00ab Tous les blocs \u00bb applique un choix \u00e0 l'ensemble des blocs. Situation = cumul \u2212 situation pr\u00e9c\u00e9dente.\n  </div>\n  <label><input type=\"checkbox\" id=\"fx_showAll\" style=\"margin-right:6px\"> Afficher tous les blocs</label>\n  <div class=\"legend\"><span><i style=\"background:#14352f;border:1px solid #2fb8a4\"></i>R\u00e9alis\u00e9 (REALISER &gt; 0)</span><span><i style=\"background:#1b5a4c;border:1px solid #2fb8a4\"></i>Complet (r\u00e9alis\u00e9 \u2265 propos\u00e9)</span></div>\n  <div class=\"row\">\n    <button id=\"fx_btnMaster\" onclick=\"FX.togMaster()\">Tous les blocs : \u00e9l\u00e9ments \u00d7 phases</button>\n    <button id=\"fx_btnCalc2\" class=\"pri\" onclick=\"FX.calc(false)\">Calculer</button>\n    <span id=\"fx_dirty\" class=\"bd\"></span>\n  </div>\n  <div id=\"fx_master\" class=\"wrap\" style=\"margin-top:8px\"></div>\n  <div class=\"wrap\" style=\"margin-top:8px\"><table id=\"fx_tBl\"></table></div>\n  <div class=\"row\">\n    <button id=\"fx_btnApply\" class=\"pri\" onclick=\"FX.calc(false)\">Appliquer les modifications (calculer)</button>\n    <span id=\"fx_dirty2\" class=\"bd\"></span>\n  </div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secEx\" hidden>\n  <h2>4) Travaux suppl\u00e9mentaires et retenues de cette situation</h2>\n  <div class=\"grid\">\n    <div><label>Arr\u00eat\u00e9e au</label><input id=\"fx_arrete\" type=\"date\"></div>\n    <div><label>Travaux suppl\u00e9mentaires / ajustement (HT) \u2014 non report\u00e9 \u00e0 la situation suivante</label><input id=\"fx_supp\" type=\"number\" step=\"any\"></div>\n    <div><label>Avance</label><input id=\"fx_ex_avance\" type=\"number\" step=\"any\"></div>\n    <div><label>Assurance</label><input id=\"fx_ex_assurance\" type=\"number\" step=\"any\"></div>\n    <div><label>Restauration</label><input id=\"fx_ex_restauration\" type=\"number\" step=\"any\"></div>\n    <div><label>P\u00e9nalit\u00e9</label><input id=\"fx_ex_penalite\" type=\"number\" step=\"any\"></div>\n    <div><label>P\u00e9nalit\u00e9 s\u00e9curit\u00e9</label><input id=\"fx_ex_penaliteSec\" type=\"number\" step=\"any\"></div>\n    <div><label>Fourniture magasin</label><input id=\"fx_ex_magasin\" type=\"number\" step=\"any\"></div>\n  </div>\n  <div class=\"row\"><label style=\"margin:0\"><input type=\"checkbox\" id=\"fx_recover\" style=\"margin-right:6px\"> R\u00e9cup\u00e9rer la retenue de garantie (cumul ajout\u00e9 au net)</label></div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secSit\" hidden>\n  <h2>5) Situations</h2>\n  <div id=\"fx_editBar\" class=\"warn\" hidden></div>\n  <div class=\"row\" style=\"margin:0 0 8px\">\n    <button id=\"fx_btnSaveSit\" class=\"pri\">Enregistrer la nouvelle situation</button>\n    <button id=\"fx_btnEdit\">Modifier la derni\u00e8re situation</button>\n    <button id=\"fx_btnCancelEdit\" hidden>Annuler la modification</button>\n    <button id=\"fx_btnPrint\">Imprimer / PDF</button>\n    <button id=\"fx_btnPdf\">Enregistrer le PDF</button>\n    <button id=\"fx_btnMere\">Facture soci\u00e9t\u00e9 m\u00e8re (aper\u00e7u)</button>\n    <button id=\"fx_btnMerePdf\">PDF soci\u00e9t\u00e9 m\u00e8re</button>\n    <button id=\"fx_btnDraft\">Afficher le brouillon</button>\n    <button id=\"fx_btnDelLast\" class=\"bad\">Supprimer la derni\u00e8re situation (essais)</button>\n  </div>\n  <div id=\"fx_sitList\" class=\"row\"></div>\n</section>\n\n<section class=\"inv\" id=\"fx_secInv\" hidden>\n  <div id=\"fx_invoice\"></div>\n</section>\n</main>\n</div>\n";
+  holder.innerHTML = "<div id=\"fx-root\" hidden>\n<header class=\"noprint\">\n  <button id=\"fx_btnClose\">\u2190 Retour</button>\n  <span id=\"fx_msg\"></span>\n  <h1>FACTURATION <span class=\"pill\" id=\"fx_fxTitle\"></span></h1>\n</header>\n<main>\n<div id=\"fx_warns\" class=\"noprint\"></div>\n\n<section class=\"noprint\" id=\"fx_secCfg\" hidden>\n  <h2>1) Valeur du projet et phases</h2>\n  <div class=\"grid\">\n    <div><label>Nombre de logements</label><input id=\"fx_nb\" type=\"number\" min=\"0\"></div>\n    <div><label>Valeur du logement (DA TTC)</label><input id=\"fx_prix\" type=\"number\" min=\"0\"></div>\n    <div><label>TVA %</label><input id=\"fx_tva\" type=\"number\" step=\"0.01\"></div>\n    <div><label>Retenue de garantie % (sur le cumul TTC)</label><input id=\"fx_ret\" type=\"number\" step=\"0.01\"></div>\n    <div><label>\u00c9l\u00e9ment de r\u00e9f\u00e9rence (nb de logements par bloc)</label><select id=\"fx_logItem\"></select></div>\n    <div><label>Quantit\u00e9 de cet \u00e9l\u00e9ment par logement</label><input id=\"fx_logDiv\" type=\"number\" step=\"any\" min=\"0\"></div>\n  </div>\n  <div class=\"wrap\" style=\"margin-top:10px\"><table id=\"fx_tPh\"></table></div>\n  <div class=\"grid\" style=\"margin-top:10px;grid-template-columns:1fr\">\n    <div style=\"grid-column:1/-1\"><label>Titre de la facture</label><input id=\"fx_titre\"></div>\n    <div><label>\u00c9metteur (raison sociale, adresse, RC, NIF, AI, NIS, RIB)</label><textarea id=\"fx_emetteur\" rows=\"4\" style=\"width:100%\"></textarea></div>\n    <div><label>Doit au (client : raison sociale, adresse, RC, NIF, NIS, RIB)</label><textarea id=\"fx_client\" rows=\"4\" style=\"width:100%\"></textarea></div>\n    <div><label>Signature (cachet de la facture)</label><textarea id=\"fx_sig\" rows=\"4\" style=\"width:100%\"></textarea></div>\n  </div>\n  <div id=\"fx_valInfo\" class=\"info\"></div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secEl\" hidden>\n  <h2>2) \u00c9l\u00e9ments : prix de r\u00e9f\u00e9rence et poids dans le projet</h2>\n  <div class=\"hint\">\n    Saisissez un <b>prix de r\u00e9f\u00e9rence</b> par pi\u00e8ce (seules les proportions comptent). Un \u00e9l\u00e9ment peut avoir une <b>part de Pose fixe</b> (% de la valeur du projet, ex. F1 = 30) ;\n    le reste de la Pose est r\u00e9parti entre les autres \u00e9l\u00e9ments selon (prix de r\u00e9f\u00e9rence \u00d7 quantit\u00e9). Le programme en d\u00e9duit le poids, la valeur et le prix complet de chaque pi\u00e8ce.\n    Les \u00e9l\u00e9ments D/G d'un m\u00eame mod\u00e8le forment un seul \u00e9l\u00e9ment.\n  </div>\n  <div class=\"wrap\"><table id=\"fx_tEl\"></table></div>\n  <div class=\"row\">\n    <button id=\"fx_btnCalc\" class=\"pri\">Calculer</button>\n    <button id=\"fx_btnSaveCfg\">Enregistrer les r\u00e9glages</button>\n  </div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secBl\" hidden>\n  <h2>3) Saisie des travaux par bloc (cumulatif)</h2>\n  <div class=\"hint\">\n    1) Cochez les <b>blocs concern\u00e9s</b>. 2) Choisissez le <b>bloc \u00e0 saisir</b> : pour chaque \u00e9l\u00e9ment, saisissez la <b>quantit\u00e9 r\u00e9alis\u00e9e</b> (virgule possible, 6 d\u00e9cimales) ou le <b>%</b> : les deux sont li\u00e9s (Pose).\n    Vitrage / R\u00e9glage / R\u00e9ception : case d'activation + % r\u00e9alis\u00e9. Les % et nombres de logements par article (30 / 40 / 15 / 10 / 5 %) sont calcul\u00e9s. Situation = cumul &minus; situation pr\u00e9c\u00e9dente.\n  </div>\n  <div class=\"row\" style=\"margin-top:0\"><b>Blocs concern\u00e9s :</b>\n    <button onclick=\"FX.selAll(1)\">Tout</button><button onclick=\"FX.selAll(0)\">Aucun</button>\n    <span style=\"color:var(--mut);font-size:14px\">(par d\u00e9faut : blocs ayant du r\u00e9alis\u00e9)</span></div>\n  <div id=\"fx_chips\" class=\"chips\"></div>\n  <div class=\"row\"><label style=\"margin:0;display:inline\">Bloc \u00e0 saisir :</label><select id=\"fx_curB\"></select>\n    <button id=\"fx_btnCalc2\" class=\"pri\" onclick=\"FX.calc(false)\">Calculer</button>\n    <button onclick=\"FX.copyTo()\">Copier ce bloc (en %) vers les blocs coch\u00e9s</button>\n    <span id=\"fx_dirty\" class=\"bd\"></span></div>\n  <div id=\"fx_entry\" class=\"wrap\" style=\"margin-top:8px\"></div>\n  <h2 style=\"margin-top:18px\">R\u00e9capitulatif des blocs concern\u00e9s</h2>\n  <div class=\"legend\"><span><i style=\"background:#14352f;border:1px solid #2fb8a4\"></i>R\u00e9alis\u00e9 (&gt; 0)</span><span><i style=\"background:#1b5a4c;border:1px solid #2fb8a4\"></i>Complet</span></div>\n  <div class=\"wrap\" style=\"margin-top:8px\"><table id=\"fx_tBl\"></table></div>\n  <div class=\"row\">\n    <button id=\"fx_btnApply\" class=\"pri\" onclick=\"FX.calc(false)\">Calculer</button>\n    <span id=\"fx_dirty2\" class=\"bd\"></span>\n  </div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secEx\" hidden>\n  <h2>4) Travaux suppl\u00e9mentaires et retenues de cette situation</h2>\n  <div class=\"grid\">\n    <div><label>Arr\u00eat\u00e9e au</label><input id=\"fx_arrete\" type=\"date\"></div>\n    <div><label>Travaux suppl\u00e9mentaires / ajustement (HT) \u2014 non report\u00e9 \u00e0 la situation suivante</label><input id=\"fx_supp\" type=\"number\" step=\"any\"></div>\n    <div><label>Avance</label><input id=\"fx_ex_avance\" type=\"number\" step=\"any\"></div>\n    <div><label>Assurance</label><input id=\"fx_ex_assurance\" type=\"number\" step=\"any\"></div>\n    <div><label>Restauration</label><input id=\"fx_ex_restauration\" type=\"number\" step=\"any\"></div>\n    <div><label>P\u00e9nalit\u00e9</label><input id=\"fx_ex_penalite\" type=\"number\" step=\"any\"></div>\n    <div><label>P\u00e9nalit\u00e9 s\u00e9curit\u00e9</label><input id=\"fx_ex_penaliteSec\" type=\"number\" step=\"any\"></div>\n    <div><label>Fourniture magasin</label><input id=\"fx_ex_magasin\" type=\"number\" step=\"any\"></div>\n  </div>\n  <div class=\"row\"><label style=\"margin:0\"><input type=\"checkbox\" id=\"fx_recover\" style=\"margin-right:6px\"> R\u00e9cup\u00e9rer la retenue de garantie (cumul ajout\u00e9 au net)</label></div>\n</section>\n\n<section class=\"noprint\" id=\"fx_secSit\" hidden>\n  <h2>5) Situations</h2>\n  <div id=\"fx_editBar\" class=\"warn\" hidden></div>\n  <div class=\"row\" style=\"margin:0 0 8px\">\n    <button id=\"fx_btnSaveSit\" class=\"pri\">Enregistrer la nouvelle situation</button>\n    <button id=\"fx_btnEdit\">Modifier la derni\u00e8re situation</button>\n    <button id=\"fx_btnCancelEdit\" hidden>Annuler la modification</button>\n    <button id=\"fx_btnPrint\">Imprimer / PDF</button>\n    <button id=\"fx_btnPdf\">Enregistrer le PDF</button>\n    <button id=\"fx_btnMere\">Facture soci\u00e9t\u00e9 m\u00e8re (aper\u00e7u)</button>\n    <button id=\"fx_btnMerePdf\">PDF soci\u00e9t\u00e9 m\u00e8re</button>\n    <button id=\"fx_btnDraft\">Afficher le brouillon</button>\n    <button id=\"fx_btnDelLast\" class=\"bad\">Supprimer la derni\u00e8re situation (essais)</button>\n  </div>\n  <div id=\"fx_sitList\" class=\"row\"></div>\n</section>\n\n<section class=\"inv\" id=\"fx_secInv\" hidden>\n  <div id=\"fx_invoice\"></div>\n</section>\n</main>\n</div>\n";
   document.body.appendChild(holder.firstElementChild);
 
   /* ===== script d'origine (adapté) ===== */
@@ -257,7 +257,7 @@ function setLand_(on) {
 window.fxOpen = function (code, name) {
   setLand_(false);
   if (!code) { alert('Aucun projet sélectionné.'); return; }
-  S.code = String(code); S.edit = null; S.cfg = null; S.view = null; S.st = null; S.shown = null; S.open = {}; S.masterOpen = false;
+  S.code = String(code); S.edit = null; S.cfg = null; S.view = null; S.st = null; S.shown = null; S.open = {}; S.sel = null; S.cur = null;
   ['secCfg', 'secEl', 'secBl', 'secEx', 'secSit', 'secInv'].forEach(function (id) { $(id).hidden = true; });
   $('invoice').innerHTML = ''; $('warns').innerHTML = '';
   $('fxTitle').textContent = S.code + (name ? ' — ' + name : '');
@@ -294,7 +294,6 @@ $('btnCalc').onclick = function () { calc(false); };
 ['nb', 'prix', 'tva', 'ret', 'logItem', 'logDiv', 'titre', 'emetteur', 'client', 'sig', 'arrete', 'supp', 'recover'].concat(EXK.map(function (k) { return 'ex_' + k; })).forEach(function (id) {
   $(id).onchange = function () { calc(false); };
 });
-$('showAll').onchange = function () { renderBlocks(); };
 
 /* ---------- lecture du formulaire ---------- */
 function readForm() {
@@ -378,12 +377,9 @@ $('btnSaveCfg').onclick = function () {
   call('fx_api_saveCfg', S.code, S.cfg).then(function (c) { S.cfg = c; busy(false); msg('Réglages enregistrés'); }).catch(fail);
 };
 
-function markDirty() { S.dirty = true; $('dirty').textContent = $('dirty2').textContent = '● Modifications non calculées — cliquez sur Appliquer'; }
-function blkShown(b) {
-  var bl = S.view.blocks[b];
-  return bl.has || S.st.blocks[b].ph.some(function (x) { return x; }) || $('showAll').checked;
-}
-function exists(bl, i) { return bl.real[i] > 0 || bl.prop[i] > 0; }
+function markDirty() { S.dirty = true; $('dirty').textContent = $('dirty2').textContent = '● Calcul en cours…'; }
+function chg() { markDirty(); calc(false); }
+function exists(bl, i) { return bl.real0[i] > 0 || bl.real[i] > 0 || bl.prop[i] > 0; }
 function sumA(a) { var x = 0; (a || []).forEach(function (q) { x += Number(q) || 0; }); return x; }
 function elCls(r, p) { return r > 0 ? (r >= p - 1e-9 ? 'bfull' : 'bdone') : ''; }
 function blkState(bl) {
@@ -391,46 +387,117 @@ function blkState(bl) {
   if (full) bl.prop.forEach(function (q, i) { if ((Number(q) > 0 || bl.real[i] > 0) && bl.real[i] < q - 1e-9) full = false; });
   return { cls: r > 0 ? (full ? 'bfull' : 'bdone') : '', txt: fmt(r, 0) + ' / ' + fmt(p, 0) };
 }
+function num6(x) { x = Number(x); return isFinite(x) ? Math.round(x * 1e6) / 1e6 : 0; }
+function inpNum(x) { return String(num6(x)).replace('.', ','); }
+function parseNum(v) { var x = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return isFinite(x) ? Math.max(0, x) : 0; }
+/* articles de la facture société mère : { id: { pCum, pPrev } } pour un bloc */
+function artOf(n) {
+  var o = {}, m = S.view.mere;
+  if (m && m.tasks) m.tasks.forEach(function (t) { var r = null; t.rows.forEach(function (x) { if (String(x.n) === String(n)) r = x; }); o[t.id] = r ? { pCum: r.pCum, pPrev: r.pPrev, has: true } : { pCum: 0, pPrev: 0, has: !!t.contract && false }; });
+  return o;
+}
+function logsOf(bl) { return Number(bl.logs) || 0; }
+/* sélection des blocs concernés (interface seulement) */
+function initSel() {
+  if (S.sel && S.sel.length === S.view.blocks.length) return;
+  S.sel = S.view.blocks.map(function (bl, b) { return !!(bl.has || S.st.blocks[b].ph.some(function (x) { return x; })); });
+  if (!S.sel.some(function (x) { return x; })) S.sel = S.view.blocks.map(function () { return true; });
+}
+function selAll(on) { initSel(); S.sel = S.sel.map(function () { return !!on; }); renderBlocks(); }
+function setSel(b, on) { S.sel[b] = !!on; renderBlocks(); }
+function setCur(b) { S.cur = Number(b); renderBlocks(); }
+function renderChips() {
+  var v = S.view, h = '';
+  v.blocks.forEach(function (bl, b) {
+    var c = blkState(bl).cls;
+    h += '<label class="' + c + (S.sel[b] ? ' sel' : '') + '"><input type="checkbox"' + (S.sel[b] ? ' checked' : '') + ' onchange="FX.setSel(' + b + ',this.checked)">' + esc(bl.n) + '</label>';
+  });
+  $('chips').innerHTML = h;
+  var opts = '', first = -1;
+  v.blocks.forEach(function (bl, b) { if (S.sel[b]) { if (first < 0) first = b; opts += '<option value="' + b + '">Bloc ' + esc(bl.n) + '</option>'; } });
+  if (S.cur == null || !S.sel[S.cur]) S.cur = first;
+  $('curB').innerHTML = opts || '<option value="">— aucun bloc coché —</option>';
+  if (S.cur >= 0) $('curB').value = String(S.cur);
+  $('curB').onchange = function () { setCur(this.value); };
+}
+function renderEntry() {
+  var v = S.view, b = S.cur;
+  if (b == null || b < 0 || !v.blocks[b]) { $('entry').innerHTML = '<div class="hint">Cochez au moins un bloc.</div>'; return; }
+  var bl = v.blocks[b], cur = S.st.blocks[b], lg = logsOf(bl), art = artOf(bl.n);
+  var h = '<div class="info" style="margin:0 0 8px"><span><b>Bloc ' + esc(bl.n) + '</b></span><span>Logements : <input type="number" min="0" step="1" style="width:80px" id="fx_lg' + b + '" value="' + esc((S.cfg.logs || {})[bl.n] || '') + '" placeholder="' + esc(bl.logsAuto || '') + '" onchange="FX.setLogs(' + bl.n + ',this.value)"></span>' +
+    '<span>% total du bloc : <b class="ok">' + fmt(bl.pct, 4) + ' %</b></span><span>Logements réalisés : <b class="ok">' + fmt(lg * bl.pct / 100, 4) + '</b> / ' + fmt(lg, 2) + '</span><span>Montant cumulé HT : <b>' + fmt(bl.amt) + '</b></span></div>';
+  h += '<div class="row" style="margin:0 0 8px">Phases du bloc : ' + cur.ph.map(function (x, k) { return '<label style="display:inline-flex;gap:5px;margin:0 8px 0 0;color:var(--tx)"><input type="checkbox"' + (x ? ' checked' : '') + ' onchange="FX.setPh(' + b + ',' + k + ',this.checked)">' + PH[k] + '</label>'; }).join('') + '</div>';
+  h += '<table style="width:auto"><tr><th>Élément</th><th>PROPOSER</th><th>Qté réalisée</th><th>% Pose</th><th>Pose ✓</th>' + [1, 2, 3].map(function (k) { return '<th>' + PH[k] + ' ✓ + %</th>'; }).join('') + '</tr>';
+  v.items.forEach(function (it, i) {
+    if (!exists(bl, i)) return;
+    var pr = Number(bl.prop[i]) || 0, q = bl.real[i], pc = pr > 0 ? q / pr * 100 : 0, mod = cur.qty && cur.qty[i] != null;
+    h += '<tr class="' + elCls(q, pr) + '"><td class="l"><b>' + esc(it.short) + '</b> <span style="color:var(--mut)">' + esc(it.dim) + '</span></td><td class="n">' + fmt(pr, 0) + '</td>' +
+      '<td><input class="qin" id="fx_q' + b + '_' + i + '" type="text" inputmode="decimal" value="' + inpNum(q) + '" onchange="FX.setQty(' + b + ',' + i + ',this.value)"' + (mod ? ' style="border-color:var(--acc)"' : '') + '></td>' +
+      '<td><input id="fx_pc' + b + '_' + i + '" type="text" inputmode="decimal" style="width:100px;text-align:right" value="' + (pr > 0 ? inpNum(pc) : '') + '" onchange="FX.setPct(' + b + ',' + i + ',this.value)">%</td>' +
+      '<td><input type="checkbox"' + (cur.off[0][i] ? '' : ' checked') + ' onchange="FX.setOff(' + b + ',0,' + i + ',this.checked)"></td>' +
+      [1, 2, 3].map(function (k) { var pv = ppOf(b, k, i); return '<td' + (pv < 100 && !cur.off[k][i] ? ' style="background:#3a3216"' : '') + '><input type="checkbox"' + (cur.off[k][i] ? '' : ' checked') + ' onchange="FX.setOff(' + b + ',' + k + ',' + i + ',this.checked)">' +
+        '<input id="fx_pp' + b + '_' + k + '_' + i + '" type="text" inputmode="decimal" style="width:64px;padding:3px 5px;margin-left:6px;text-align:right" value="' + inpNum(pv) + '" onchange="FX.setPp(' + b + ',' + k + ',' + i + ',this.value)">%</td>'; }).join('') + '</tr>';
+  });
+  h += '</table>';
+  var ids = Object.keys(art);
+  if (ids.length) {
+    h += '<table style="width:auto;margin-top:10px"><tr><th>Article (facture société mère)</th><th>% précédent</th><th>% cumulé</th><th>Logements cumulés</th></tr>';
+    (S.view.mere.tasks || []).forEach(function (t) {
+      var a = art[t.id] || { pCum: 0, pPrev: 0 };
+      h += '<tr><td class="l">' + t.id + ') ' + esc(t.label) + '</td><td class="n">' + fmt(a.pPrev, 4) + ' %</td><td class="n"><b>' + fmt(a.pCum, 4) + ' %</b></td><td class="n">' + fmt(lg * a.pCum / 100, 4) + '</td></tr>';
+    });
+    h += '</table>';
+  }
+  $('entry').innerHTML = h;
+}
 function renderBlocks() {
   var v = S.view, tot = 0, sR = 0, sP = 0;
-  var h = '<tr><th>Bloc</th><th>Logements</th><th>REALISER / PROPOSER</th>' + PH.map(function (p, k) { return '<th><button onclick="FX.bulk(' + k + ')">' + p + ' ✓</button></th>'; }).join('') + '<th>% cumulé</th><th>Montant cumulé HT</th><th></th></tr>';
+  initSel(); renderChips(); renderEntry();
+  var tasks = (v.mere && v.mere.tasks) || [];
+  var h = '<tr><th>Bloc</th><th>Logements</th><th>REALISER / PROPOSER</th><th>% bloc</th><th>Logts réalisés</th>' + tasks.map(function (t) { return '<th title="' + esc(t.label) + '">Art.' + t.id + ' %</th>'; }).join('') +
+    PH.map(function (p, k) { return '<th><button onclick="FX.bulk(' + k + ')">' + p + ' ✓</button></th>'; }).join('') + '<th>Montant cumulé HT</th><th></th></tr>';
+  var ncol = 8 + tasks.length + 4 - 3;
   v.blocks.forEach(function (bl, b) {
     tot += bl.amt; sR += sumA(bl.real); sP += sumA(bl.prop);
-    if (!blkShown(b)) return;
-    var cur = S.st.blocks[b], nOff = 0, st2 = blkState(bl);
-    var nPart = 0;
+    if (!S.sel[b]) return;
+    var cur = S.st.blocks[b], nOff = 0, nPart = 0, st2 = blkState(bl), art = artOf(bl.n), lg = logsOf(bl);
     cur.off.forEach(function (r, k) { if (cur.ph[k]) r.forEach(function (x, i) { if (x && exists(bl, i)) nOff++; else if (exists(bl, i) && ppOf(b, k, i) < 100) nPart++; }); });
-    h += '<tr class="' + st2.cls + '"><td><b>' + esc(bl.n) + '</b></td><td><input type="number" min="0" step="1" style="width:70px" value="' + esc((S.cfg.logs || {})[bl.n] || '') + '" placeholder="' + esc(bl.logsAuto || '') + '" onchange="FX.setLogs(' + bl.n + ',this.value)"></td><td class="n' + (st2.cls ? ' rdone' : '') + '">' + st2.txt + '</td>' + cur.ph.map(function (x, k) { return '<td><input type="checkbox"' + (x ? ' checked' : '') + ' onchange="FX.setPh(' + b + ',' + k + ',this.checked)"></td>'; }).join('') +
-      '<td class="n">' + fmt(bl.pct, 2) + ' %</td><td class="n">' + fmt(bl.amt) + '</td>' +
+    h += '<tr class="' + st2.cls + '"><td><a href="#" onclick="FX.setCur(' + b + ');return false" style="color:var(--acc)"><b>' + esc(bl.n) + '</b></a></td><td class="n">' + fmt(lg, 2) + '</td><td class="n' + (st2.cls ? ' rdone' : '') + '">' + st2.txt + '</td>' +
+      '<td class="n">' + fmt(bl.pct, 4) + ' %</td><td class="n">' + fmt(lg * bl.pct / 100, 4) + '</td>' +
+      tasks.map(function (t) { var a = art[t.id]; return '<td class="n">' + (a && (a.pCum || a.pPrev) ? fmt(a.pCum, 2) : '—') + '</td>'; }).join('') +
+      cur.ph.map(function (x, k) { return '<td><input type="checkbox"' + (x ? ' checked' : '') + ' onchange="FX.setPh(' + b + ',' + k + ',this.checked)"></td>'; }).join('') +
+      '<td class="n">' + fmt(bl.amt) + '</td>' +
       '<td><button onclick="FX.togEl(' + b + ')">' + (S.open[b] ? '▲' : '▼') + ' Éléments' + (nOff ? ' <span class="bd">(' + nOff + ' exclus)</span>' : '') + (nPart ? ' <span style="color:var(--warn)">(' + nPart + ' partiels)</span>' : '') + '</button></td></tr>';
-    if (S.open[b]) h += '<tr><td colspan="10" style="text-align:left">' + elGrid(b) + '</td></tr>';
+    if (S.open[b]) h += '<tr><td colspan="' + (ncol + 3) + '" style="text-align:left">' + elGrid(b) + '</td></tr>';
   });
-  h += '<tr><th colspan="2">Total cumulé</th><th>' + fmt(sR, 0) + ' / ' + fmt(sP, 0) + '</th><th colspan="4"></th><th></th><th>' + fmt(tot) + '</th><th></th></tr>';
+  h += '<tr><th colspan="3">Total cumulé (tous blocs)</th><th colspan="' + (2 + tasks.length + 4) + '"></th><th>' + fmt(tot) + '</th><th></th></tr>';
   $('tBl').innerHTML = h;
-  renderMaster();
 }
-function setLogs(n, v) { S.cfg.logs = S.cfg.logs || {}; if (v === '' || Number(v) <= 0) delete S.cfg.logs[n]; else S.cfg.logs[n] = Number(v); markDirty(); }
-function setPh(b, k, on) { S.st.blocks[b].ph[k] = on ? 1 : 0; markDirty(); renderBlocks(); }
+function setLogs(n, v) { S.cfg.logs = S.cfg.logs || {}; if (v === '' || Number(v) <= 0) delete S.cfg.logs[n]; else S.cfg.logs[n] = Number(v); chg(); }
+function setPh(b, k, on) { S.st.blocks[b].ph[k] = on ? 1 : 0; chg(); }
 function ppOf(b, k, i) { var p = S.st.blocks[b].pp; var v = p && p[k] ? p[k][i] : 100; return v == null || v === '' ? 100 : Number(v); }
 function ensPp(bl) { if (!bl.pp) bl.pp = [0, 1, 2, 3].map(function () { return S.view.items.map(function () { return 100; }); }); return bl.pp; }
 function clampPp(v) { v = parseFloat(String(v).replace(',', '.')); if (!isFinite(v)) v = 100; return Math.max(0, Math.min(100, v)); }
-function setPp(b, k, i, v) { ensPp(S.st.blocks[b])[k][i] = clampPp(v); markDirty(); renderBlocks(); }
-function masterPp(k, i, v) { v = clampPp(v); S.view.blocks.forEach(function (bl, b) { if (exists(bl, i)) ensPp(S.st.blocks[b])[k][i] = v; }); markDirty(); renderBlocks(); }
-function ppInp(handler, val, title) {
-  return '<input type="number" min="0" max="100" step="any" value="' + esc(val) + '" title="' + esc(title) + '" style="width:64px;padding:3px 5px;margin-left:6px" onchange="' + handler + '">%';
+function setPp(b, k, i, v) { ensPp(S.st.blocks[b])[k][i] = clampPp(v); chg(); }
+function setOff(b, k, i, on) { S.st.blocks[b].off[k][i] = on ? 0 : 1; chg(); }
+function ensQty(b) { var cur = S.st.blocks[b]; if (!cur.qty) cur.qty = S.view.items.map(function () { return null; }); return cur.qty; }
+function putQty(b, i, q) {
+  var bl = S.view.blocks[b]; q = num6(Math.max(0, q));
+  ensQty(b)[i] = Math.abs(q - (Number(bl.real0[i]) || 0)) < 1e-9 ? null : q;
 }
-function setOff(b, k, i, on) { S.st.blocks[b].off[k][i] = on ? 0 : 1; markDirty(); renderBlocks(); }
+/* quantité ↔ % : liés (Pose) */
+function setQty(b, i, val) { putQty(b, i, parseNum(val)); chg(); }
+function setPct(b, i, val) { var pr = Number(S.view.blocks[b].prop[i]) || 0; putQty(b, i, pr * parseNum(val) / 100); chg(); }
 function elGrid(b) {
   var v = S.view, bl = v.blocks[b], cur = S.st.blocks[b];
-  var h = '<table style="width:auto"><tr><th>Élément</th><th>Dimensions</th><th>PROPOSER</th><th>REALISER</th>' +
+  var h = '<table style="width:auto"><tr><th>Élément</th><th>Dimensions</th><th>PROPOSER</th><th>REALISER (saisi)</th>' +
     PH.map(function (p, k) { return '<th><button onclick="FX.gridAll(' + b + ',' + k + ')">' + p + ' ✓ (tous)</button></th>'; }).join('') + '</tr>';
   v.items.forEach(function (it, i) {
     if (!exists(bl, i)) return;
-    h += '<tr class="' + elCls(bl.real[i], bl.prop[i]) + '"><td class="l"><b>' + esc(it.short) + '</b></td><td>' + esc(it.dim) + '</td><td class="n">' + fmt(bl.prop[i], 0) + '</td><td class="n' + (bl.real[i] > 0 ? ' rdone' : '') + '">' + fmt(bl.real[i], 0) + '</td>' +
-      [0, 1, 2, 3].map(function (k) { var pv = ppOf(b, k, i); return '<td' + (pv < 100 && !cur.off[k][i] ? ' style="background:#3a3216"' : '') + '><input type="checkbox"' + (cur.off[k][i] ? '' : ' checked') + ' onchange="FX.setOff(' + b + ',' + k + ',' + i + ',this.checked)">' +
-        ppInp('FX.setPp(' + b + ',' + k + ',' + i + ',this.value)', pv, '% réalisé de la phase pour cet élément') + '</td>'; }).join('') + '</tr>';
+    h += '<tr class="' + elCls(bl.real[i], bl.prop[i]) + '"><td class="l"><b>' + esc(it.short) + '</b></td><td>' + esc(it.dim) + '</td><td class="n">' + fmt(bl.prop[i], 0) + '</td><td class="n' + (bl.real[i] > 0 ? ' rdone' : '') + '">' + fmt(bl.real[i], 6).replace(/,?0+$/, '') + '</td>' +
+      [0, 1, 2, 3].map(function (k) { return '<td><input type="checkbox"' + (cur.off[k][i] ? '' : ' checked') + ' onchange="FX.setOff(' + b + ',' + k + ',' + i + ',this.checked)"></td>'; }).join('') + '</tr>';
   });
-  return h + '</table><div class="row"><button onclick="FX.applyAll(' + b + ')">Appliquer ce bloc (phases + éléments) à tous les blocs</button></div>';
+  return h + '</table>';
 }
 /* active (ou désactive) la phase pour TOUS les éléments du bloc */
 function gridAll(b, k) {
@@ -438,54 +505,30 @@ function gridAll(b, k) {
   S.view.items.forEach(function (it, i) { if (exists(bl, i)) { idx.push(i); if (cur.off[k][i] || !cur.ph[k]) allOn = false; } });
   idx.forEach(function (i) { cur.off[k][i] = allOn ? 1 : 0; });
   cur.ph[k] = allOn ? 0 : 1;
-  markDirty(); renderBlocks();
+  chg();
 }
 function togEl(b) { readForm(); S.open[b] = !S.open[b]; renderBlocks(); }
-function applyAll(b) {
-  var src = S.st.blocks[b];
-  S.st.blocks.forEach(function (bl, x) { if (x === b) return; bl.ph = src.ph.slice(); bl.off = src.off.map(function (r) { return r.slice(); }); if (src.pp) bl.pp = src.pp.map(function (r) { return r.slice(); }); });
-  markDirty(); renderBlocks();
-}
-/* grille « tous les blocs » : coche = élément inclus dans tous les blocs où il existe */
-function togMaster() { S.masterOpen = !S.masterOpen; renderMaster(); }
-function renderMaster() {
-  var v = S.view;
-  if (!S.masterOpen) { $('master').innerHTML = ''; return; }
-  var h = '<table style="width:auto"><tr><th>Élément</th><th>REALISER / PROPOSER</th>' + PH.map(function (p, k) { return '<th><button onclick="FX.masterAll(' + k + ')">' + p + ' ✓ (tous)</button></th>'; }).join('') + '</tr>';
-  v.items.forEach(function (it, i) {
-    var cells = [0, 1, 2, 3].map(function (k) {
-      var inc = true, any = false;
-      v.blocks.forEach(function (bl, b) { if (exists(bl, i)) { any = true; if (S.st.blocks[b].off[k][i]) inc = false; } });
-      var vals = {}; v.blocks.forEach(function (bl, b) { if (exists(bl, i)) vals[ppOf(b, k, i)] = 1; });
-      var ks = Object.keys(vals), pv = ks.length === 1 ? ks[0] : '';
-      return any ? '<td><input type="checkbox" ' + (inc ? 'checked ' : '') + 'onchange="FX.masterSet(' + k + ',' + i + ',this.checked)">' +
-        ppInp('FX.masterPp(' + k + ',' + i + ',this.value)', pv, ks.length > 1 ? 'Valeurs différentes selon les blocs' : '% réalisé (tous les blocs)') + '</td>' : '<td>—</td>';
-    }).join('');
-    var rs = 0, ps = 0; v.blocks.forEach(function (bl) { rs += Number(bl.real[i]) || 0; ps += Number(bl.prop[i]) || 0; });
-    h += '<tr class="' + elCls(rs, ps) + '"><td class="l"><b>' + esc(it.short) + '</b></td><td class="n' + (rs > 0 ? ' rdone' : '') + '">' + fmt(rs, 0) + ' / ' + fmt(ps, 0) + '</td>' + cells + '</tr>';
+/* copie le bloc en cours (phases, éléments, % réalisés) vers les blocs cochés : mêmes % par élément */
+function copyTo() {
+  var b = S.cur; if (b == null || b < 0) return;
+  var v = S.view, src = S.st.blocks[b], sb = v.blocks[b], n = 0;
+  v.blocks.forEach(function (bl, x) {
+    if (x === b || !S.sel[x]) return;
+    var d = S.st.blocks[x]; n++;
+    d.ph = src.ph.slice(); d.off = src.off.map(function (r) { return r.slice(); }); if (src.pp) d.pp = src.pp.map(function (r) { return r.slice(); });
+    v.items.forEach(function (it, i) {
+      var spr = Number(sb.prop[i]) || 0, dpr = Number(bl.prop[i]) || 0;
+      if (dpr > 0 && spr > 0) putQty(x, i, dpr * (sb.real[i] / spr)); else if (dpr > 0) putQty(x, i, 0);
+    });
   });
-  $('master').innerHTML = h + '</table>';
-}
-function masterSet(k, i, on) {
-  S.st.blocks.forEach(function (bl) { bl.off[k][i] = on ? 0 : 1; });
-  markDirty(); renderBlocks();
-}
-/* active (ou désactive) la phase pour tous les éléments de tous les blocs */
-function masterAll(k) {
-  var v = S.view, allOn = true;
-  v.blocks.forEach(function (bl, b) { v.items.forEach(function (it, i) { if (exists(bl, i) && (S.st.blocks[b].off[k][i] || !S.st.blocks[b].ph[k])) allOn = false; }); });
-  v.blocks.forEach(function (bl, b) {
-    var any = false;
-    v.items.forEach(function (it, i) { if (exists(bl, i)) { any = true; S.st.blocks[b].off[k][i] = allOn ? 1 : 0; } });
-    if (any) S.st.blocks[b].ph[k] = allOn ? 0 : 1;
-  });
-  markDirty(); renderBlocks();
+  if (!n) return msg('Cochez d\'autres blocs pour la copie.', true);
+  chg();
 }
 function bulk(k) {
   var v = S.view, allOn = true, list = [];
-  v.blocks.forEach(function (bl, b) { if (blkShown(b)) { list.push(b); if (!S.st.blocks[b].ph[k]) allOn = false; } });
+  v.blocks.forEach(function (bl, b) { if (S.sel[b]) { list.push(b); if (!S.st.blocks[b].ph[k]) allOn = false; } });
   list.forEach(function (b) { S.st.blocks[b].ph[k] = allOn ? 0 : 1; });
-  markDirty(); renderBlocks();
+  chg();
 }
 
 /* ---------- situations ---------- */
@@ -742,7 +785,7 @@ function mereHTML(m, inv, draft) {
   var t = inv.t || {}, pct = function (x) { return fmt(x, 2) + ' %'; }, e = MY.esc, dte = MY.dmy(inv.date), n = MY.n2(inv.n);
   var cl = e(String(inv.client || '').trim()), em = e(String(inv.emetteur || '').trim()), pj = e(inv.name || inv.code), P = [];
   var dr = draft ? '<div class="draft">BROUILLON</div>' : '';
-  var sg = function (a) { return '<table class="sg" style="width:100%"><tr>' + a.map(function (x) { return '<td>' + e(x) + '</td>'; }).join('') + '</tr></table>'; };
+  var sg = function (a) { return '<table class="sg" style="width:100%"><tr>' + a.map(function (x) { return '<td>' + (x.indexOf('<br>') >= 0 ? x : e(x)) + '</td>'; }).join('') + '</tr></table>'; };
   P.push('<div class="page">' + dr + '<div class="st" style="text-align:center">RAPPORT DE SITUATION — SOUS-TRAITANT</div><table class="sm">' +
     [['NOM DU PROJET', pj], ['LIEU DU PROJET', ''], ['SOUS-TRAITANT', em.split('\n')[0]], ['TACHE DU SOUS-TRAITANT', 'F/P TRAVAUX PVC ALUMINIUM'], ['N° SITUATION', n], ['DATE DE SITUATION', dte],
      ['DATE DE CONTRAT', ''], ['DATE DEBUT DES TRAVAUX', ''], ['DATE FIN DES TRAVAUX', ''], ['DELAIS DE REALISATION', ''], ['MONTANT DU CONTRAT (HT)', fmt(m.tot.contract)]]
@@ -766,14 +809,17 @@ function mereHTML(m, inv, draft) {
   P.push('<div class="page">' + dr + '<div class="st">RECAP GENERALE — SITUATION N° ' + n + ' — ' + dte + '</div><div class="pj"><b>CHANTIER :</b> ' + pj + '</div>' +
     '<table><thead><tr><th>N°</th><th>DESIGNATION</th><th>REALISATION %</th><th>MONTANT DE CONTRAT</th><th>MONTANT PRECEDENT</th><th>MONTANT MOIS</th><th>MONTANT CUMULE</th></tr></thead><tbody>' + rc + '</tbody></table>' +
     sg(['SOUS-TRAITANT', 'CHEF DE CHANTIER', 'OFFICE TECHNIQUE']) + '</div>');
-  var at = '';
   m.tasks.forEach(function (x) {
-    at += '<table class="sm"><thead><tr><th colspan="12" class="l">' + x.id + ' — ' + e(x.label) + ' (prix du logement HT : ' + fmt(x.unit) + ')</th></tr>' +
-      '<tr><th>BLOC</th><th>LOGTS</th><th>MONTANT DU BLOC</th><th>% PRECEDENT</th><th>% MOIS</th><th>% CUMULE</th><th>MONTANT PRECEDENT</th><th>MONTANT MOIS</th><th>MONTANT CUMULE</th></tr></thead><tbody>' +
-      x.rows.map(function (r) { return '<tr><td>' + e(r.n) + '</td><td>' + fmt(r.logs, 0) + '</td><td class="r">' + fmt(r.C) + '</td><td>' + fmt(r.pPrev, 0) + '%</td><td>' + fmt(r.pCum - r.pPrev, 0) + '%</td><td>' + fmt(r.pCum, 2) + '%</td><td class="r">' + fmt(r.prev) + '</td><td class="r">' + fmt(r.month) + '</td><td class="r">' + fmt(r.cum) + '</td></tr>'; }).join('') +
-      '<tr class="tot"><td colspan="2">S/TOTAL</td><td class="r">' + fmt(x.contract) + '</td><td colspan="3"></td><td class="r">' + fmt(x.prev) + '</td><td class="r">' + fmt(x.month) + '</td><td class="r">' + fmt(x.cum) + '</td></tr></tbody></table>';
+    if (!x.rows.length) return;
+    var d2 = dte, lg = '<br>';
+    P.push('<div class="page">' + dr + '<div class="pj"><b>CHANTIER :</b> ' + pj + '</div><div class="pj"><b>SOUS-TRAITANT :</b> ' + em.split('\n')[0] + '</div>' +
+      '<div class="st" style="text-align:center;border:2px solid #444;background:#e3e6e9;padding:6px;margin:12px 0">ATTACHEMENT N° ' + n + ' ARRETE AU ' + d2 + '</div>' +
+      '<table style="font-size:12px"><thead><tr><th colspan="5" style="background:#cfd5da;font-size:12.5px">' + e(x.label).replace(/ \/ /g, '<br>') + '</th></tr>' +
+      '<tr><th>BLOC</th><th>Nombre de<br>Logements</th><th>Précédant</th><th>Dans le Mois</th><th>Cumulé</th></tr></thead><tbody>' +
+      x.rows.map(function (r) { return '<tr><td>' + e(r.n) + '</td><td>' + fmt(r.logs, 0) + '</td><td>' + fmt(r.pPrev, 2) + '%</td><td>' + fmt(r.pCum - r.pPrev, 2) + '%</td><td>' + fmt(r.pCum, 2) + '%</td></tr>'; }).join('') +
+      '<tr class="tot"><td colspan="2">S/TOTAL</td><td>' + fmt(x.pPrev, 2) + '%</td><td>' + fmt(x.pCum - x.pPrev, 2) + '%</td><td>' + fmt(x.pCum, 2) + '%</td></tr></tbody></table>' +
+      sg(['Sous-traitant<br>' + em.split('\n')[0], 'CONDUCTEUR DE TRAVAUX', 'INGENIEUR DE SUIVI']) + sg(['Service Technique', 'Chef de projet']) + '</div>');
   });
-  P.push('<div class="page">' + dr + '<div class="st">ATTACHEMENT — SITUATION N° ' + n + ' — ' + dte + '</div><div class="pj"><b>CHANTIER :</b> ' + pj + '</div>' + at + sg(['SOUS-TRAITANT', 'CHEF DE CHANTIER', 'OFFICE TECHNIQUE']) + '</div>');
   var blank = function (ti) { var r = ''; for (var i = 0; i < 8; i++) r += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>'; return '<table class="sm"><thead><tr><th colspan="6" class="l">' + ti + '</th></tr><tr><th>DATE</th><th class="l">DESIGNATION</th><th>UNIT</th><th>Q</th><th>P/U</th><th>TOTAL (DA)</th></tr></thead><tbody>' + r + '<tr class="tot"><td colspan="5" class="r">GENERAL TOTAL</td><td></td></tr></tbody></table>'; };
   P.push('<div class="page">' + dr + '<div class="pj"><b>CHANTIER :</b> ' + pj + ' — <b>SITUATION N° :</b> ' + n + ' — <b>DATE :</b> ' + dte + '</div>' + blank('RECAPITULATIF DES RESTAURATION') + blank('RECAPITULATIF DES PENALITES') + blank('RECAPITULATIF DES MATERIAUX') + blank('MAIN D\'ŒUVRE') + sg(['S/TRAITANT', 'CHEF DE CHANTIER', 'OFFICE TECHNIQUE']) + '</div>');
   return P.join('');
@@ -928,20 +974,8 @@ window.fxReportAll = function () {
   }).catch(fail);
 };
 var FX = window.FX = {};
-FX.applyAll = applyAll;
-FX.bulk = bulk;
-FX.calc = calc;
-FX.gridAll = gridAll;
-FX.masterAll = masterAll;
-FX.masterSet = masterSet;
-FX.setLogs = setLogs;
-FX.setOff = setOff;
-FX.setPh = setPh;
-FX.setPp = setPp;
-FX.masterPp = masterPp;
-FX.showSit = showSit;
-FX.togEl = togEl;
-FX.togMaster = togMaster;
+FX.bulk = bulk; FX.calc = calc; FX.gridAll = gridAll; FX.setLogs = setLogs; FX.setOff = setOff; FX.setPh = setPh; FX.setPp = setPp;
+FX.setQty = setQty; FX.setPct = setPct; FX.setSel = setSel; FX.selAll = selAll; FX.setCur = setCur; FX.copyTo = copyTo; FX.showSit = showSit; FX.togEl = togEl;
 
 })();
 
