@@ -86,6 +86,27 @@
     }
   }
 
+  async function backup() {
+    const NAT = window.tekyaNative; if (!NAT || !NAT.backupSave) { alert('Fonction disponible uniquement dans l\'application Windows.'); return; }
+    const raw = localStorage.getItem(DBKEY); if (!raw) { alert('Aucune donnée à sauvegarder.'); return; }
+    try {
+      const d = new Date(), z = n => ('0' + n).slice(-2);
+      const r = await NAT.backupSave('TEKYA ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + z(d.getMinutes()), JSON.stringify({tekyaBackup: 1, at: d.toISOString(), db: JSON.parse(raw)}));
+      status('✓ Sauvegarde : ' + r.path, 'ok');
+    } catch (e) { status('Erreur sauvegarde : ' + (e && e.message || e), 'bad'); }
+  }
+  async function restore() {
+    const NAT = window.tekyaNative; if (!NAT || !NAT.backupPick) { alert('Fonction disponible uniquement dans l\'application Windows.'); return; }
+    try {
+      const r = await NAT.backupPick(); if (!r) return;
+      const o = JSON.parse(r.content), db = o && o.db;
+      if (!db || !Array.isArray(db.data)) throw new Error('Fichier de sauvegarde invalide');
+      if (!confirm('Remplacer TOUTES les données actuelles par cette sauvegarde (' + db.data.length + ' projets) ?\nUne copie des données actuelles sera d\'abord enregistrée.')) return;
+      await backup();
+      localStorage.setItem(DBKEY, JSON.stringify(db)); location.reload();
+    } catch (e) { status('Erreur restauration : ' + (e && e.message || e), 'bad'); }
+  }
+
   /* ---------- bouton sur la page d'accueil ---------- */
   function inject() {
     const w = window.__wm; if (!w || w.state.view !== 'home') return;
@@ -96,10 +117,14 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
       ${w.state.lang === 'ar' ? 'تحديث Google Sheet' : 'Mettre à jour Google Sheet'}</button>
       <button id="gsSet" type="button" class="btn" title="Réglages" style="flex:0 0 auto">⚙</button></div>
+      <div style="display:flex;gap:8px;margin-top:6px"><button id="gsBk" type="button" class="btn" style="display:flex;flex:1">${w.state.lang === 'ar' ? '💾 نسخة احتياطية' : '💾 Sauvegarde'}</button>
+      <button id="gsRs" type="button" class="btn" style="display:flex;flex:1">${w.state.lang === 'ar' ? '♻ استرجاع نسخة' : '♻ Restaurer'}</button></div>
       <div id="gsMsg" class="gsl">${esc(lastTxt())}</div>`;
     host.parentNode.insertBefore(box, host);
     box.querySelector('#gsBtn').onclick = () => run(false);
     box.querySelector('#gsSet').onclick = () => dialog(false);
+    box.querySelector('#gsBk').onclick = backup;
+    box.querySelector('#gsRs').onclick = restore;
     if (running) { box.querySelector('#gsBtn').disabled = true; status('Envoi en cours…'); }
   }
   let sched = false;

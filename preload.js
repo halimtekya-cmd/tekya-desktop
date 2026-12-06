@@ -70,6 +70,8 @@ window.tekyaNative = {
   pdf(html, folder, name, opts) { return ipcRenderer.invoke('pdf', { html, folder, name, opts }); },
   trash(p) { return ipcRenderer.invoke('trash', p); },
   open(p) { return ipcRenderer.invoke('openfile', p); },
+  backupSave(name, content) { return ipcRenderer.invoke('backup-save', { name, content }); },
+  backupPick() { return ipcRenderer.invoke('backup-pick'); },
   gsync(url, token, db, force) { return ipcRenderer.invoke('gsync', { url, token, db, force }); }
 };
 

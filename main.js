@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL, fileURLToPath } = require('url');
@@ -49,6 +49,19 @@ ipcMain.handle('trash', async (_e, p) => {
   if (!f.startsWith(root + path.sep)) throw new Error('Fichier non autorisé');
   if (fs.existsSync(f)) await shell.trashItem(f);
   return true;
+});
+
+/* sauvegarde complète de la base : Documents\TEKYA\SAUVEGARDES */
+ipcMain.handle('backup-save', async (_e, { name, content }) => {
+  const dir = path.join(tekyaRoot(), 'SAUVEGARDES'); fs.mkdirSync(dir, { recursive: true });
+  const f = path.join(dir, safe(name) + '.json'); fs.writeFileSync(f, String(content), 'utf8');
+  return { path: f, folder: dir };
+});
+ipcMain.handle('backup-pick', async () => {
+  const dir = path.join(tekyaRoot(), 'SAUVEGARDES'); fs.mkdirSync(dir, { recursive: true });
+  const r = await dialog.showOpenDialog({ title: 'Restaurer une sauvegarde TEKYA', defaultPath: dir, filters: [{ name: 'Sauvegarde TEKYA', extensions: ['json'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return { path: r.filePaths[0], content: fs.readFileSync(r.filePaths[0], 'utf8') };
 });
 
 /* ouvrir un PDF enregistré (lecteur PDF de Windows) */

@@ -224,8 +224,8 @@
   }
   function msg(t, bad) { S.msg = t || ''; const m = root.querySelector('#st-msg'); if (m) { m.textContent = S.msg; m.className = bad ? 'bad' : 'ok'; } }
   function fail(e) { msg('Erreur : ' + (e && e.message || e), true); }
-  async function open() {
-    mount(); root.classList.add('on'); S.view = 'list'; S.msg = '';
+  async function open(code) {
+    mount(); root.classList.add('on'); S.view = 'list'; S.msg = ''; S.proj = typeof code === 'string' ? code : '';
     try { await load(); } catch (e) { S.dir = []; S.cons = []; S.sits = []; }
     render();
   }
@@ -240,12 +240,15 @@
   }
 
   function vList() {
-    let h = top('SOUS-TRAITANTS') + '<h2>Annuaire</h2><div class="card"><table><tr><th>Nom</th><th>Adresse</th><th>NIN</th><th>Contrats</th><th></th></tr>';
-    S.dir.forEach(s => { h += '<tr><td class="l"><b>' + esc(s.obj.nom) + '</b></td><td class="l">' + esc(s.obj.adresse) + '</td><td>' + esc(s.obj.nin) + '</td><td>' + S.cons.filter(c => c.obj.sid === s.id).length + '</td><td><button data-a="subEdit" data-id="' + s.id + '">Modifier</button> <button class="d" data-a="subDel" data-id="' + s.id + '">Supprimer</button></td></tr>'; });
-    if (!S.dir.length) h += '<tr><td colspan="5" class="sm">Aucun sous-traitant.</td></tr>';
+    const PJ = S.proj, pr = PJ && ((W() && W().state.projects) || []).find(p => p.code === PJ);
+    const dirV = PJ ? S.dir.filter(s => S.cons.some(c => c.obj.sid === s.id && c.obj.code === PJ) || !S.cons.some(c => c.obj.sid === s.id)) : S.dir;
+    const consV = PJ ? S.cons.filter(c => c.obj.code === PJ) : S.cons;
+    let h = top('SOUS-TRAITANTS' + (PJ ? ' — ' + esc(PJ) + (pr ? ' ' + esc(pr.name) : '') : '')) + '<h2>Annuaire</h2><div class="card"><table><tr><th>Nom</th><th>Adresse</th><th>NIN</th><th>Contrats</th><th></th></tr>';
+    dirV.forEach(s => { h += '<tr><td class="l"><b>' + esc(s.obj.nom) + '</b></td><td class="l">' + esc(s.obj.adresse) + '</td><td>' + esc(s.obj.nin) + '</td><td>' + S.cons.filter(c => c.obj.sid === s.id && (!PJ || c.obj.code === PJ)).length + '</td><td><button data-a="subEdit" data-id="' + s.id + '">Modifier</button> <button class="d" data-a="subDel" data-id="' + s.id + '">Supprimer</button></td></tr>'; });
+    if (!dirV.length) h += '<tr><td colspan="5" class="sm">Aucun sous-traitant.</td></tr>';
     h += '</table><p><button class="p" data-a="subNew">+ Nouveau sous-traitant</button></p></div><h2>Contrats</h2><div class="card"><table><tr><th>Projet</th><th>Sous-traitant</th><th>Date</th><th>Blocs</th><th>Situations</th><th></th></tr>';
-    S.cons.forEach(c => { const o = c.obj; h += '<tr><td><b>' + esc(o.code) + '</b></td><td class="l">' + esc(subName(o.sid)) + '</td><td>' + dmy(o.date) + '</td><td>' + o.blocks.length + '</td><td>' + sitsOf(c.id).length + '</td><td><button class="p" data-a="sitOpen" data-id="' + c.id + '">Situations</button> <button data-a="conEdit" data-id="' + c.id + '">Contrat</button> <button class="d" data-a="conDel" data-id="' + c.id + '">Supprimer</button></td></tr>'; });
-    if (!S.cons.length) h += '<tr><td colspan="6" class="sm">Aucun contrat.</td></tr>';
+    consV.forEach(c => { const o = c.obj; h += '<tr><td><b>' + esc(o.code) + '</b></td><td class="l">' + esc(subName(o.sid)) + '</td><td>' + dmy(o.date) + '</td><td>' + o.blocks.length + '</td><td>' + sitsOf(c.id).length + '</td><td><button class="p" data-a="sitOpen" data-id="' + c.id + '">Situations</button> <button data-a="conEdit" data-id="' + c.id + '">Contrat</button> <button class="d" data-a="conDel" data-id="' + c.id + '">Supprimer</button></td></tr>'; });
+    if (!consV.length) h += '<tr><td colspan="6" class="sm">Aucun contrat.</td></tr>';
     return h + '</table><p><button class="p" data-a="conNew">+ Nouveau contrat</button></p></div>';
   }
   const fld = (lab, o, f, type, extra) => '<div><label>' + lab + '</label><input type="' + (type || 'text') + '" data-o="' + o + '" data-f="' + f + '" value="' + esc(S[o][f]) + '" ' + (extra || '') + '></div>';
@@ -255,7 +258,7 @@
   function vCon() {
     const C = S.con, D = S.D, projs = (W() && W().state.projects) || [];
     let h = top(S.conId ? 'Contrat de sous-traitance' : 'Nouveau contrat', 'list') + '<div class="card"><div class="g"><div><label>Sous-traitant</label><select data-o="con" data-f="sid">' + S.dir.map(s => '<option value="' + s.id + '"' + (s.id === C.sid ? ' selected' : '') + '>' + esc(s.obj.nom) + '</option>').join('') + '</select></div>' +
-      '<div><label>Projet</label><select data-a="projSel"' + (S.conId ? ' disabled' : '') + '>' + projs.map(p => '<option value="' + esc(p.code) + '"' + (p.code === C.code ? ' selected' : '') + '>' + esc(p.code) + ' — ' + esc(p.name) + '</option>').join('') + '</select></div>' +
+      '<div><label>Projet</label><select data-a="projSel"' + ((S.conId || S.proj) ? ' disabled' : '') + '>' + projs.map(p => '<option value="' + esc(p.code) + '"' + (p.code === C.code ? ' selected' : '') + '>' + esc(p.code) + ' — ' + esc(p.name) + '</option>').join('') + '</select></div>' +
       fld('Date du contrat', 'con', 'date', 'date') + fld('Fait à', 'con', 'lieu') + fld('Début des travaux', 'con', 'debut', 'date') + fld('Délai (mois)', 'con', 'delai') + fld('Cadence (logements / mois)', 'con', 'cadence') + fld('Retenue de garantie %', 'con', 'ret') +
       fld('Paiement sous (jours)', 'con', 'jours') + fld('Garantie (mois)', 'con', 'garantie') + fld('Résiliation si retard (jours)', 'con', 'retard') + fld('Responsable TEKYA', 'con', 'resp') + '</div>' +
       '<div class="g" style="margin-top:10px">' + fld('Programme (préambule)', 'con', 'prog') + fld('Adresse du site', 'con', 'site') + fld('Montant du contrat par 2 logements (F3+F4), DA', 'con', 'montant') + fld('Soit pour F3 (texte)', 'con', 'm3') + fld('Soit pour F4 (texte)', 'con', 'm4') + '</div></div>';
@@ -368,7 +371,8 @@
       if (a === 'conNew') {
         if (!S.dir.length) return msg('Ajoutez d\'abord un sous-traitant.', true);
         const projs = (W() && W().state.projects) || []; if (!projs.length) return msg('Aucun projet.', true);
-        await loadProject(projs[0].code); S.con = defContract(S.D, S.dir[0].obj && S.dir[0]); S.conId = ''; S.view = 'con'; render(); return ctl();
+        const pc = (S.proj && projs.some(p => p.code === S.proj)) ? S.proj : projs[0].code;
+        await loadProject(pc); S.con = defContract(S.D, S.dir[0].obj && S.dir[0]); S.conId = ''; S.view = 'con'; render(); return ctl();
       }
       if (a === 'conEdit') { const c = S.cons.find(x => x.id === id); S.con = JSON.parse(JSON.stringify(c.obj)); S.conId = id; await loadProject(S.con.code); D_fill(); S.view = 'con'; render(); return ctl(); }
       if (a === 'conDel') { if (!confirm('Supprimer ce contrat et toutes ses situations ?')) return; await run('st_api_del', id); await load(); return render(); }
@@ -437,15 +441,17 @@
     if (o === 'con') ctl();
   }
 
-  /* ---------- bouton sur la page d'accueil ---------- */
+  /* ---------- bouton dans chaque page projet ---------- */
   function inject() {
-    const w = W(); if (!w || w.state.view !== 'home' || !w.state.projects.length) return;
-    const host = document.querySelector('#app .pgrid'); if (!host || document.getElementById('stBtn')) return;
+    const w = W(); if (!w || w.state.view !== 'project') return;
+    const grid = document.querySelector('.agrid2'); if (!grid || grid.querySelector('#stBtn')) return;
+    const p = (w.state.projects || []).find(x => x.id === w.state.pid); if (!p) return;
+    const del = grid.querySelector('[data-act="del"]');
     const b = document.createElement('button');
-    b.id = 'stBtn'; b.type = 'button'; b.className = 'btn'; b.style.cssText = 'display:flex;width:100%;margin:0 0 10px';
-    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11l2 2 3-4"/></svg> ' + (w.state.lang === 'ar' ? 'المقاولون من الباطن' : 'Sous-traitants');
-    b.addEventListener('click', open);
-    host.parentNode.insertBefore(b, host);
+    b.id = 'stBtn'; b.type = 'button'; b.className = 'acard';
+    b.innerHTML = '<span class="aic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11l2 2 3-4"/></svg></span><span>' + (w.state.lang === 'ar' ? 'المقاولون' : 'Sous-traitants') + '</span>';
+    b.addEventListener('click', () => open(p.code));
+    grid.insertBefore(b, del || null);
   }
   let sched = false;
   const host = document.getElementById('app') || document.body;
