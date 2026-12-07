@@ -52,6 +52,16 @@
     });
   }
 
+  /* ---------- commandes + bibliothèque d'images (pour TEKYA DIRECTION) ---------- */
+  function extras() {
+    const out = {};
+    const o = N && N.get('orders');
+    if (o && Array.isArray(o.list)) out.orders = o.list.map(r => ({id: r.id, pid: r.pid, name: r.name, date: r.date, blocs: r.blocs, code: r.code, ts: r.ts, spec: r.spec}));
+    const lib = X && X.getLib ? X.getLib() : null;
+    if (lib && lib.images && Object.keys(lib.images).length) out.lib = {v: 1, images: lib.images, desig: lib.desig || {}};
+    return out;
+  }
+
   /* ---------- envoi ---------- */
   function status(t, cls, ms) { if (X && X.toast) X.toast(t, cls, ms); else if (cls === 'bad') alert(t); }
   function lastTxt() { const c = cfg(); return 'Dernière mise à jour : ' + when(c.last) + (c.lastInfo ? ' · ' + c.lastInfo : ''); }
@@ -69,10 +79,11 @@
     const btn = document.getElementById('gsBtn'); if (btn) btn.disabled = true;
     status('Envoi en cours… (' + db.data.length + ' projets) — cela peut prendre quelques minutes.', '', 0);
     try {
-      const r = await NAT.gsync(c.url, c.token, {v: 1, data: db.data, fact: db.fact || []}, !!force);
+      const r = await NAT.gsync(c.url, c.token, Object.assign({v: 1, data: db.data, fact: db.fact || []}, extras()), !!force);
       const info = r.rebuilt + ' feuille(s) régénérée(s)' + (r.remaining ? ', ' + r.remaining + ' restante(s)' : '');
       setCfg({last: new Date().toISOString(), lastInfo: info});
-      if (r.errors && r.errors.length) status('Terminé avec erreurs : ' + r.errors.join(' | '), 'bad');
+      if (r.extraError) status('Projets envoyés, mais pas les commandes / images : ' + r.extraError, 'bad');
+      else if (r.errors && r.errors.length) status('Terminé avec erreurs : ' + r.errors.join(' | '), 'bad');
       else if (r.remaining) status('Données envoyées. ' + info + ' : cliquez encore une fois pour terminer.', 'bad');
       else status('✓ Google Sheet à jour (' + r.projects + ' projets, ' + info + ', ' + r.seconds + ' s)', 'ok');
     } catch (e) {
