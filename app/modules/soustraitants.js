@@ -137,11 +137,13 @@
     'table{border-collapse:collapse;width:100%;margin-bottom:8px}th,td{border:1px solid #777;padding:3px 5px;text-align:center}th{background:#e9eef2}td.r{text-align:right}td.l{text-align:left}' +
     '.tot td{font-weight:bold}.ttl{text-align:center;font-weight:bold;font-size:13px;border:1px solid #111;padding:5px;margin-bottom:6px}.big{font-weight:bold;font-size:13px;margin:3px 0}' +
     '.co{white-space:pre-wrap;font-size:10px;margin:4px 0 6px;padding-top:4px;border-top:1px solid #999}.page{page-break-after:always}.page:last-child{page-break-after:auto}' +
-    '.sg td{height:70px;vertical-align:top;font-weight:bold;font-size:10px;width:33%}.sec td{background:#d7dee4;font-weight:bold;text-align:left}.rep p{margin:2px 0 1px}.rep h4{margin:9px 0 1px;font-size:11px}.sm th,.sm td{font-size:9px;padding:2px 3px}' +
+    '.sg td{border:0;height:90px;vertical-align:top;font-weight:bold;font-size:10px;width:33%}.sec td{background:#d7dee4;font-weight:bold;text-align:left}.rep p{margin:2px 0 1px}.rep h4{margin:9px 0 1px;font-size:11px}.sm th,.sm td{font-size:9px;padding:2px 3px}' +
     '.words{margin:8px 0;padding:6px;border:1px solid #777}';
+  /* nom + adresse du projet, saisis dans le contrat / la situation du sous-traitant */
+  const projLine = inv => '<div>PROJET : <b>' + esc(inv.code) + ' -- ' + esc(inv.pname) + '</b></div>' + (inv.padr ? '<div>ADRESSE DU PROJET : <b>' + esc(inv.padr) + '</b></div>' : '');
   function head(inv, extra) {
     return '<div class="ttl">' + esc(TITRE) + '</div><div class="big">' + esc(inv.sub) + '</div><div class="big">SITUATION DES TRAVAUX N° ' + inv.n + (extra || '') + '</div>' +
-      '<div class="big">ARRETEE AU ' + dmy(inv.date) + '</div><div>DOIT AU : <b>' + esc(inv.sub) + '</b></div><div class="co">' + esc(inv.emet) + '</div><div>PROJET : <b>' + esc(inv.code) + ' -- ' + esc(inv.pname) + '</b></div><br>';
+      '<div class="big">ARRETEE AU ' + dmy(inv.date) + '</div><div>DOIT AU : <b>' + esc(inv.sub) + '</b></div><div class="co">' + esc(inv.emet) + '</div>' + projLine(inv) + '<br>';
   }
   function invHTML(inv) {
     const t = inv.t, M = MY(), f = fmt;
@@ -153,12 +155,12 @@
     p1 += tr('Retenus TOTAL', t.retCum + EXK.reduce((a, k) => a + t.exCum[k], 0), t.retPrev + EXK.reduce((a, k) => a + t.exPrev[k], 0), t.retAct + t.exSum, 'tot') +
       '<tr class="tot"><td class="l">MONTANT NET T.T.C</td><td></td><td></td><td class="r">' + f(t.net) + '</td></tr></table>' +
       '<div class="words">Le montant net à payer par la présente situation à la somme de :<br><b>' + esc(M.dinars(t.net)) + '</b></div>' +
-      '<table class="sg"><tr><td>SOUS-TRAITANT</td><td>CHEF DE CHANTIER</td><td>OFFICE TECHNIQUE</td></tr><tr><td>DIR. DE LA COMPTA</td><td>APPROBATION</td><td>GERANT</td></tr></table></div>';
+      '<table class="sg"><tr><td>SOUS-TRAITANT</td><td>OFFICE TECHNIQUE</td><td>GERANT</td></tr></table></div>';
     let p2 = '<div class="page">' + head(inv) + '<table class="sm"><tr><th>Code article</th><th>Désignation</th><th>DIMENSION</th><th>BLOC</th><th>QUANTITE</th><th>P%</th><th>PRIX</th><th>MONTANT</th></tr>';
     inv.lines.forEach(l => { p2 += '<tr><td>' + esc(l.code) + '</td><td class="l">' + esc(l.desig) + (inv.phased ? ' — ' + esc(l.phase) : '') + '</td><td>' + esc(l.dim) + '</td><td>' + blocList(l.blArr) + '</td><td>' + fmt(l.qty, Math.round(l.qty) === l.qty ? 0 : 2) + '</td><td>' + fmt(l.pct, 0) + '</td><td class="r">' + f(l.price) + '</td><td class="r">' + f(l.amt) + '</td></tr>'; });
     p2 += '<tr class="tot"><td colspan="7" class="r">TOTAL</td><td class="r">' + f(inv.lines.reduce((a, l) => a + l.amt, 0)) + '</td></tr></table><div>EN LETTRES <b>' + esc(M.dinars(inv.lines.reduce((a, l) => a + l.amt, 0))) + '</b></div></div>';
     const bAll = {}; inv.ops.forEach(o => bAll[o.b] = 1); const bl = Object.keys(bAll).map(Number), items = {}; inv.ops.forEach(o => items[o.i] = 1);
-    let p3 = '<div class="page rep"><div class="ttl">RAPPORT DES TRAVAUX RÉALISÉS — SITUATION N° ' + inv.n + '</div><div>SOUS-TRAITANT : <b>' + esc(inv.sub) + '</b></div><div>PROJET : <b>' + esc(inv.code) + ' -- ' + esc(inv.pname) + '</b></div><div>ARRETEE AU ' + dmy(inv.date) + '</div><br>' +
+    let p3 = '<div class="page rep"><div class="ttl">RAPPORT DES TRAVAUX RÉALISÉS — SITUATION N° ' + inv.n + '</div><div>SOUS-TRAITANT : <b>' + esc(inv.sub) + '</b></div>' + projLine(inv) + '<div>ARRETEE AU ' + dmy(inv.date) + '</div><br>' +
       '<p>Au cours de la présente situation (N° ' + inv.n + ', arrêtée au ' + dmy(inv.date) + '), les travaux réalisés par le sous-traitant ' + esc(inv.sub) + ' sur le projet ' + esc(inv.code) + ' ont porté sur ' + Object.keys(items).length + ' types d\'élément et sur ' + bl.length + ' blocs (blocs ' + blocList(bl) + ').</p>';
     Object.keys(inv.det).forEach(i => {
       const d = inv.det[i], bns = Object.keys(d.bq).map(Number).sort((a, b) => a - b), tq = bns.reduce((a, b) => a + d.bq[b], 0), g = {};
@@ -168,7 +170,7 @@
         '<p>' + (Object.keys(g).length === 1 ? 'La quantité est de ' + fmt(Object.keys(g)[0], 0) + ' unités par bloc.' : 'Détail des quantités par bloc : ' + Object.keys(g).map(q => fmt(q, 0) + ' unités dans ' + (g[q].length > 1 ? 'les blocs ' : 'le bloc ') + blocList(g[q])).join(' ; ') + '.') + '</p>';
     });
     p3 += '<p><b>Le montant total des travaux de cette situation s\'élève à ' + f(inv.t.act) + ' DA.</b></p></div>';
-    let p4 = '<div class="page"><div class="ttl">ARCHIVE DES OPÉRATIONS FACTURÉES</div><div>SOUS-TRAITANT : <b>' + esc(inv.sub) + '</b></div><div>PROJET : <b>' + esc(inv.code) + ' -- ' + esc(inv.pname) + '</b></div><br><table class="sm"><tr><th>N° FACT.</th><th>DATE</th><th>BLOC</th><th>CODE</th><th>DESIGNATION</th><th>DIMENSION</th><th>PHASE</th><th>%</th><th>QTE</th><th>PRIX</th><th>MONTANT</th></tr>';
+    let p4 = '<div class="page"><div class="ttl">ARCHIVE DES OPÉRATIONS FACTURÉES</div><div>SOUS-TRAITANT : <b>' + esc(inv.sub) + '</b></div>' + projLine(inv) + '<br><table class="sm"><tr><th>N° FACT.</th><th>DATE</th><th>BLOC</th><th>CODE</th><th>DESIGNATION</th><th>DIMENSION</th><th>PHASE</th><th>%</th><th>QTE</th><th>PRIX</th><th>MONTANT</th></tr>';
     inv.ops.forEach(o => { p4 += '<tr><td>' + inv.n + '</td><td>' + dmy(inv.date) + '</td><td>' + o.b + '</td><td>' + esc(o.c) + '</td><td class="l">' + esc(inv.desigs[o.i]) + '</td><td>' + esc(inv.dims[o.i]) + '</td><td>' + esc(o.p) + '</td><td>' + fmt(o.pc, 0) + '</td><td>' + fmt(o.q, Math.round(o.q) === o.q ? 0 : 2) + '</td><td class="r">' + f(o.price) + '</td><td class="r">' + f(o.a) + '</td></tr>'; });
     p4 += '<tr class="tot"><td colspan="10" class="r">TOTAL</td><td class="r">' + f(inv.ops.reduce((a, o) => a + o.a, 0)) + '</td></tr></table></div>';
     return p1 + p2 + p3 + p4;
@@ -178,31 +180,50 @@
   /* ================= contrat ================= */
   function defContract(D, sub) {
     const price = {}, cnt = {}; D.items.forEach(s => { price[s] = ''; cnt[s] = ['', '']; });
-    return {sid: sub ? sub.id : '', code: D.code, pname: D.name, date: today(), lieu: 'Oran', debut: today(), delai: 12, cadence: 250, ret: 5, jours: 10, garantie: 6, retard: 15,
+    return {sid: sub ? sub.id : '', code: D.code, pname: D.name, padr: '', date: today(), lieu: 'Oran', debut: today(), delai: 12, cadence: 250, ret: 5, jours: 10, garantie: 6, retard: 15,
       prog: 'La Réalisation De 2500/10000 Logements En Location-Vente AADL', site: D.name, montant: '', m3: '', m4: '', phN: ['Montage', 'Pose verre', 'Réglage', 'Réception'], ph: [40, 20, 15, 25],
       emet: EMET, resp: 'AHMET AKOL', blocks: [], price, cnt};
+  }
+  /* fusion D/G pour le CONTRAT seulement : mêmes nom de base + mêmes dimensions => une seule ligne (la facture garde les éléments séparés) */
+  function groupDG(D) {
+    const base = i => String(D.items[i]).replace(/(\d)[DG]$/i, '$1'), dim = i => String(D.dims[i] || '').toUpperCase().replace(/[×*]/g, 'X').replace(/\s+/g, '');
+    const map = {}, out = [];
+    D.items.forEach((s, i) => {
+      const k = base(i) + '|' + dim(i) + '|' + desig(D, i);
+      if (!map[k]) { map[k] = {idx: [], k}; out.push(map[k]); }
+      map[k].idx.push(i);
+    });
+    return out.map(g => {
+      const i0 = g.idx[0], merged = g.idx.length > 1;
+      const letters = g.idx.map(i => (/\d([DG])$/i.exec(String(D.items[i])) || [])[1]).filter(Boolean).map(x => x.toUpperCase());
+      const code = merged && letters.length === g.idx.length ? String(D.full[i0]).replace(/[DG]$/i, '') + letters.join('/') : String(D.full[i0]);
+      return {idx: g.idx, merged, name: merged ? desig(D, i0) : nomFr(D, i0), code, dim: D.dims[i0]};
+    });
   }
   function conHTML(C, sub, D) {
     const M = MY(), f = fmt, e = esc;
     const tab = (h, rows) => '<table><tr>' + h.map(x => '<th>' + x + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map((c, i) => '<td' + (r.cls && r.cls[i] ? ' class="' + r.cls[i] + '"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
-    const items = D.items.map((s, i) => ({s, i}));
-    const t2 = tab(['DESIGNATION', 'DIMENSIONS', 'NOMBRE PAR LOGEMENT F3', 'NOMBRE PAR LOGEMENT F4'], items.map(o => [e(nomFr(D, o.i)) + ' (' + e(D.full[o.i]) + ')', e(D.dims[o.i]), e((C.cnt[o.s] || [])[0] || ''), e((C.cnt[o.s] || [])[1] || '')]));
-    const t8 = tab(['DESIGNATION', 'DIMENSIONS', 'PRIX UNITAIRE'], items.map(o => [e(nomFr(D, o.i)) + ' (' + e(D.full[o.i]) + ')', e(D.dims[o.i]), f(num(C.price[o.s]), 2)]));
+    const grp = groupDG(D);
+    const cnt = (g, n) => { let any = false, sum = 0; g.idx.forEach(i => { const v = (C.cnt[D.items[i]] || [])[n]; if (v !== undefined && v !== null && String(v).trim() !== '') { any = true; sum += num(v); } }); return any ? String(sum) : ''; };
+    const prix = g => f(num(C.price[D.items[g.idx[0]]]), 2);   /* un seul prix par ligne fusionnée D/G */
+    const t2 = tab(['DESIGNATION', 'DIMENSIONS', 'NOMBRE PAR LOGEMENT F3', 'NOMBRE PAR LOGEMENT F4'], grp.map(g => [e(g.name) + ' (' + e(g.code) + ')', e(g.dim), e(cnt(g, 0)), e(cnt(g, 1))]));
+    const t8 = tab(['DESIGNATION', 'DIMENSIONS', 'PRIX UNITAIRE'], grp.map(g => [e(g.name) + ' (' + e(g.code) + ')', e(g.dim), prix(g)]));
     const t5 = tab(C.phN.map(e), [C.ph.map(p => '<b>' + f(num(p), 0) + ' %</b>')]);
     const m = num(C.montant), spon = C.sponsor;
+    const pnm = (C.pname && String(C.pname).trim() && String(C.pname).trim() !== String(C.site || '').trim()) ? String(C.pname).trim() : C.code;   /* nom du projet saisi ; sinon le code du site comme avant */
     const art = (n, t, body) => '<h3>Article ' + n + ' – ' + t + '</h3>' + body;
     const ul = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
     return '<div class="co2"><b>' + e(C.emet).replace(/\n/g, '<br>') + '</b></div><div class="ttl">CONTRAT DE SOUS-TRAITANCE<br>DE POSE MENUISERIES PVC</div><p>DATE : ' + dmy(C.date) + '</p>' +
       '<p>ENTRE LES SOUSSIGNES.</p><p><b>ENTREPRISE PRINCIPALE :</b> SARL TEKYA ALUMINIUM PVC<br>' + e(C.emet).replace(/\n/g, '<br>') + '<br><b>Responsable : ' + e(C.resp) + '</b> D\'une part.</p>' +
       '<p><b>SOUS-TRAITANT :</b> ' + e(sub.nom) + (sub.naissance ? ' né(e) le : ' + e(sub.naissance) : '') + '<br>Adresse : ' + e(sub.adresse) + '<br>NIN : ' + e(sub.nin) + (sub.carte ? ' &nbsp; P.I.N n° : ' + e(sub.carte) : '') + (sub.cartedate ? ' délivrée le : ' + e(sub.cartedate) : '') + '<br><b>Responsable :</b> ' + e(sub.nom) + ' <b>D\'autre part.</b></p>' +
       '<p>Il a été convenu et arrêté ce qui suit :</p><h3>Préambule</h3><p>L\'ENTREPRISE Principale est chargée de la fourniture et pose des menuiseries PVC et accessoires relatifs aux projets. ' + e(C.prog) + ', adresse : ' + e(C.site) + '.</p>' +
-      '<p>Dans ce cadre, elle confère au Sous-traitant, qui l\'accepte, la pose des menuiseries PVC du site <b>' + e(C.code) + '</b>, adresse : ' + e(C.site) + ', selon les conditions ci-après.</p>' +
-      art(1, 'Objet', '<p>La présente convention a pour objet la <b>pose et l\'installation des fenêtres, portes-fenêtres et châssis en PVC</b> du site <b>' + e(C.code) + '</b>, adresse : ' + e(C.site) + ', les menuiseries étant fabriquées et fournies par l\'ENTREPRISE PRINCIPALE : SARL TEKYA ALUMINIUM PVC.</p>' + (C.blocks.length ? '<p>Blocs concernés : ' + blocList(C.blocks) + '.</p>' : '')) +
-      art(2, 'Consistance des travaux', '<p>Les prestations comprennent, par logement : la pose des menuiseries PVC et accessoires (fenêtres et portes-fenêtres, à un ou deux vantaux, en profilés PVC avec vitrage isolant, y compris les rideaux à volets roulants) ; la pose des châssis des locaux humides (WC, salles de bain) ; la pose des châssis de la cage d\'escaliers et de l\'accès principal, y compris la mise en place des précadres, des accessoires et de la quincaillerie (poignées, ferrures, systèmes de fermeture, joints d\'étanchéité), ainsi que toutes sujétions nécessaires à la bonne exécution des travaux.</p><p>Dimensions, implantations et détails d\'exécution : selon les plans approuvés. Les quantités par type d\'élément, d\'après le tableau des quantités ' + e(C.code) + ', sont :</p>' + t2) +
+      '<p>Dans ce cadre, elle confère au Sous-traitant, qui l\'accepte, la pose des menuiseries PVC du site <b>' + e(pnm) + '</b>, adresse : ' + e(C.site) + ', selon les conditions ci-après.</p>' +
+      art(1, 'Objet', '<p>La présente convention a pour objet la <b>pose et l\'installation des fenêtres, portes-fenêtres et châssis en PVC</b> du site <b>' + e(pnm) + '</b>, adresse : ' + e(C.site) + ', les menuiseries étant fabriquées et fournies par l\'ENTREPRISE PRINCIPALE : SARL TEKYA ALUMINIUM PVC.</p>' + (C.blocks.length ? '<p>Blocs concernés : ' + blocList(C.blocks) + '.</p>' : '')) +
+      art(2, 'Consistance des travaux', '<p>Les prestations comprennent, par logement : la pose des menuiseries PVC et accessoires (fenêtres et portes-fenêtres, à un ou deux vantaux, en profilés PVC avec vitrage isolant, y compris les rideaux à volets roulants) ; la pose des châssis des locaux humides (WC, salles de bain) ; la pose des châssis de la cage d\'escaliers et de l\'accès principal, y compris la mise en place des précadres, des accessoires et de la quincaillerie (poignées, ferrures, systèmes de fermeture, joints d\'étanchéité), ainsi que toutes sujétions nécessaires à la bonne exécution des travaux.</p><div class="kt"><p>Dimensions, implantations et détails d\'exécution : selon les plans approuvés. Les quantités par type d\'élément, d\'après le tableau des quantités ' + e(C.code) + ', sont :</p>' + t2 + '</div>') +
       art(3, 'Délais d\'exécution', '<p>Le délai global d\'exécution est fixé à <b>' + e(C.delai) + ' mois</b>, à compter de la date du : ' + dmy(C.debut) + '. Un planning détaillé par bloc est arrêté d\'un commun accord et la cadence minimale est de ' + e(C.cadence) + ' logements par mois.</p><p>Le délai est prorogé de plein droit en cas de force majeure, d\'intempéries avérées, d\'indisponibilité des fronts de pose ou de retard dans la livraison des menuiseries, constatés par écrit.</p>') +
-      art(4, 'Prix', '<p>Les travaux sont rémunérés au <b>prix unitaire par élément</b>, ferme et non révisable, tous matériels, main-d\'œuvre, outillage, échafaudages et charges sociales inclus :</p>' + t8 + (m ? '<p>Le montant du contrat est arrêté à <b>' + f(m) + ' DA TTC</b> (en lettres : ' + e(M.dinars(m).replace(' algériens', '')) + ') par 2 logements (F3+F4)' + (C.m3 || C.m4 ? ', <b>soit ' + e(C.m3) + ' DA pour un logement F3 et ' + e(C.m4) + ' DA pour un logement F4</b>, y compris les fenêtres de cage d\'escaliers et d\'accès' : '') + '.</p>' : '')) +
+      art(4, 'Prix', '<div class="kt"><p>Les travaux sont rémunérés au <b>prix unitaire par élément</b>, ferme et non révisable, tous matériels, main-d\'œuvre, outillage, échafaudages et charges sociales inclus :</p>' + t8 + '</div>' + (m ? '<p>Le montant du contrat est arrêté à <b>' + f(m) + ' DA TTC</b> (en lettres : ' + e(M.dinars(m).replace(' algériens', '')) + ') par 2 logements (F3+F4)' + (C.m3 || C.m4 ? ', <b>soit ' + e(C.m3) + ' DA pour un logement F3 et ' + e(C.m4) + ' DA pour un logement F4</b>, y compris les fenêtres de cage d\'escaliers et d\'accès' : '') + '.</p>' : '')) +
       art(5, 'Modalités de paiement', ul(['Le Sous-traitant est réglé sur la base d\'une situation mensuelle, établie selon les taux de paiement ci-dessous pour les éléments posés, et contrôlée par l\'Entreprise Principale.', 'Les paiements seront effectués dans un délai de <b>' + e(C.jours) + '</b> jours après validation de la situation.', 'Retenue de garantie de <b>' + e(C.ret) + ' %</b> sur chaque situation, libérée après ' + e(C.garantie) + ' mois à compter de la date de réception définitive.']) +
-        '<p><b>Taux de paiement :</b> les travaux sont rémunérés selon les taux d\'avancement suivants, appliqués au prix de chaque élément :</p>' + t5) +
+        '<div class="kt"><p><b>Taux de paiement :</b> les travaux sont rémunérés selon les taux d\'avancement suivants, appliqués au prix de chaque élément :</p>' + t5 + '</div>') +
       art(6, 'Obligations du Sous-traitant', '<p>Le Sous-traitant s\'engage à :</p>' + ul(['Exécuter les travaux conformément aux instructions de l\'ENTREPRISE Principale.', 'Mettre en œuvre un personnel qualifié, en nombre suffisant, déclaré auprès des organismes sociaux (CNAS/CASNOS) ;', 'Fournir l\'outillage, les échafaudages et les petits matériels de pose, et assurer le transport interne des menuiseries sur le chantier ;', 'Protéger les menuiseries et vitrages jusqu\'à la réception, et remplacer à ses frais tout élément détérioré par son fait ;', 'Respecter les règles d\'hygiène et de sécurité du chantier et assurer le nettoyage après pose ;', 'Ne pas sous-traiter tout ou partie des travaux sans accord écrit préalable de l\'ENTREPRISE Principale.', 'Toutes les charges sociales (CNAS, CASNOS, CNR) du personnel du Sous-traitant restent à sa charge exclusive conformément aux règles administratives.', 'Le Sous-traitant est responsable de la garde de l\'ensemble des matériaux qui lui sont fournis (menuiseries PVC, vitrages, quincaillerie, accessoires, mousse, silicone et autres), depuis leur réception jusqu\'à la signature du procès-verbal de réception finale.', 'En cas de vol, de perte, de bris ou de détérioration des matériaux réceptionnés et des équipements présents sur le chantier, leur valeur est à la charge du Sous-traitant. L\'ENTREPRISE Principale est autorisée à déduire ce montant des situations de travaux et/ou de la retenue de garantie du Sous-traitant.', 'Tout défaut, dommage et préjudice résultant d\'une pose défectueuse ou non conforme aux normes (y compris la dépose, la repose, le remplacement des matériaux, la reprise des travaux et les frais y afférents) est à la charge du Sous-traitant. Celui-ci y remédie par ses propres moyens, sans supplément de prix, dans un délai raisonnable fixé par le Maître d\'ouvrage.', 'Le Sous-traitant est responsable des actes de son personnel, des personnes qu\'il emploie et de toute personne accédant au chantier pour son compte.', 'En cas de vol, de bris ou de dommage, le Sous-traitant en informe immédiatement l\'ENTREPRISE Principale par écrit et, en cas de vol, dépose plainte auprès des autorités compétentes. Les manques et dégradations constatés font l\'objet d\'un procès-verbal signé par les parties.'])) +
       art(7, 'Obligations de l\'ENTREPRISE Principale', '<p>L\'ENTREPRISE Principale s\'engage à :</p>' + ul(['Livrer les menuiseries, accessoires et précadres sur le chantier, conformément au planning arrêté.', 'Remettre au Sous-traitant les instructions, tableaux de quantités et fronts de pose disponibles ;', 'Contrôler les travaux et payer les situations dans les délais prévus à l\'article 5.'])) +
       art(8, 'Contrôle et réception', '<p>Chaque bloc fait l\'objet d\'un procès-verbal de réception de la pose, signé par les deux parties. Les réserves sont levées par le Sous-traitant dans un délai de 10 jours. La réception définitive intervient après levée de toutes les réserves.</p>') +
@@ -211,10 +232,10 @@
       art(11, 'Résiliation', '<p>L\'ENTREPRISE Principale peut résilier la convention en cas de manquement grave du Sous-traitant (abandon du chantier, malfaçons répétées, non-respect des règles de sécurité, retard supérieur à ' + e(C.retard) + ' jours). Les travaux exécutés et réceptionnés sont payés, sous déduction des pénalités et du coût des reprises.</p>') +
       art(12, 'Litiges', '<p>Les parties cherchent d\'abord une solution amiable. À défaut, le litige relève du tribunal.</p>') +
       art(13, 'Dispositions finales', '<p>La convention prend effet à la date de sa signature. Toute modification fait l\'objet d\'un avenant écrit.</p>') +
-      '<p>Fait à ' + e(C.lieu) + ', le ' + dmy(C.date) + '</p><table class="sg2"><tr><th>L\'ENTREPRISE PRINCIPALE</th><th>Le Sous-traitant (cachet et signature)</th></tr><tr><td><b>SARL TEKYA ALUMINIUM PVC<br>Responsable : ' + e(C.resp) + '</b></td><td><b>' + e(sub.nom) + '</b></td></tr></table>';
+      '<div class="kt"><p>Fait à ' + e(C.lieu) + ', le ' + dmy(C.date) + '</p><table class="sg2"><tr><th>L\'ENTREPRISE PRINCIPALE</th><th>Le Sous-traitant (cachet et signature)</th></tr><tr><td><b>SARL TEKYA ALUMINIUM PVC<br>Responsable : ' + e(C.resp) + '</b></td><td><b>' + e(sub.nom) + '</b></td></tr></table></div>';
   }
   const CON_CSS = '@page{size:A4 portrait;margin:14mm}body{font-family:"Times New Roman",serif;font-size:12px;line-height:1.35;color:#000}h3{font-size:12.5px;margin:12px 0 3px}p{margin:3px 0}ul{margin:3px 0 3px 18px;padding:0}' +
-    'table{border-collapse:collapse;width:100%;margin:5px 0}th,td{border:1px solid #444;padding:3px 5px;text-align:center;font-size:11px}th{background:#eee}.ttl{text-align:center;font-weight:bold;font-size:15px;margin:10px 0}.co2{text-align:center;font-size:11px}.sg2 td{height:90px;vertical-align:top}';
+    'table{border-collapse:collapse;width:100%;margin:5px 0}th,td{border:1px solid #444;padding:3px 5px;text-align:center;font-size:11px}th{background:#eee}.ttl{text-align:center;font-weight:bold;font-size:15px;margin:10px 0}.co2{text-align:center;font-size:11px}.sg2,.sg2 th,.sg2 td{border:0;background:none}.sg2 td{height:90px;vertical-align:top}table,tr,.kt{break-inside:avoid;page-break-inside:avoid}h3{break-after:avoid;page-break-after:avoid;margin:9px 0 3px}';
 
   /* ================= état et écrans ================= */
   const S = {view: 'list', dir: [], cons: [], sits: [], sub: null, con: null, D: null, cid: null, st: null, cur: null, prev: null, edit: false, shown: null, msg: ''};
@@ -282,7 +303,7 @@
       '<div><label>Projet</label><select data-a="projSel"' + ((S.conId || S.proj) ? ' disabled' : '') + '>' + projs.map(p => '<option value="' + esc(p.code) + '"' + (p.code === C.code ? ' selected' : '') + '>' + esc(p.code) + ' — ' + esc(p.name) + '</option>').join('') + '</select></div>' +
       fld('Date du contrat', 'con', 'date', 'date') + fld('Fait à', 'con', 'lieu') + fld('Début des travaux', 'con', 'debut', 'date') + fld('Délai (mois)', 'con', 'delai') + fld('Cadence (logements / mois)', 'con', 'cadence') + fld('Retenue de garantie %', 'con', 'ret') +
       fld('Paiement sous (jours)', 'con', 'jours') + fld('Garantie (mois)', 'con', 'garantie') + fld('Résiliation si retard (jours)', 'con', 'retard') + fld('Responsable TEKYA', 'con', 'resp') + '</div>' +
-      '<div class="g" style="margin-top:10px">' + fld('Programme (préambule)', 'con', 'prog') + fld('Adresse du site', 'con', 'site') + fld('Montant du contrat par 2 logements (F3+F4), DA', 'con', 'montant') + fld('Soit pour F3 (texte)', 'con', 'm3') + fld('Soit pour F4 (texte)', 'con', 'm4') + '</div></div>';
+      '<div class="g" style="margin-top:10px">' + fld('Programme (préambule)', 'con', 'prog') + fld('Nom du projet (contrat + facture)', 'con', 'pname') + fld('Adresse du projet (contrat + facture)', 'con', 'site') + fld('Montant du contrat par 2 logements (F3+F4), DA', 'con', 'montant') + fld('Soit pour F3 (texte)', 'con', 'm3') + fld('Soit pour F4 (texte)', 'con', 'm4') + '</div></div>';
     h += '<h2>Taux de paiement du sous-traitant</h2><div class="card"><table><tr>' + [0, 1, 2, 3].map(k => '<th><input data-o="con" data-f="phN" data-i="' + k + '" value="' + esc(C.phN[k]) + '"></th>').join('') + '<th>Total</th></tr><tr>' + [0, 1, 2, 3].map(k => '<td><input data-o="con" data-f="ph" data-i="' + k + '" value="' + esc(C.ph[k]) + '"></td>').join('') + '<td id="st-phs"></td></tr></table><p class="sm">Pourcentage de l\'honoraire (prix de l\'élément) payé à chaque phase. Indépendant des taux de la facture de l\'entreprise.</p></div>';
     h += '<h2>Blocs attribués</h2><div class="card">' + (D ? '<div class="chips" id="st-chips">' + chips() + '</div><p><input id="st-range" placeholder="Ex. 1-15, 20, 22-30" style="max-width:260px"> <button data-a="rangeAdd">Ajouter</button> <button data-a="rangeAll">Tous</button> <button data-a="rangeNone">Aucun</button> <span id="st-bcnt" class="sm"></span></p>' : '<span class="sm">Chargement du projet…</span>') + '</div>';
     h += '<h2>Prix unitaires et quantités par logement</h2><div class="card"><table><tr><th>Élément</th><th>Désignation</th><th>Dimensions</th><th>Prix unitaire (DA)</th><th>Nombre / logement F3</th><th>Nombre / logement F4</th></tr>';
@@ -300,14 +321,15 @@
     const b = root.querySelector('#st-bcnt');
     if (b) {
       const ov = []; S.cons.forEach(c => { if (c.id === S.conId || c.obj.code !== C.code) return; const cm = (c.obj.blocks || []).filter(x => C.blocks.indexOf(x) >= 0); if (cm.length) ov.push(subName(c.obj.sid) + ' (blocs ' + blocList(cm) + ')'); });
-      b.innerHTML = esc(C.blocks.length + ' bloc(s) : ' + blocList(C.blocks)) + (ov.length ? ' <span class="warn">⚠ blocs déjà attribués à : ' + esc(ov.join(' ; ')) + ' — chaque phase/élément ne pourra être facturé qu\'une fois au total (100 %).</span>' : '');
+      const dif = []; (S.D ? groupDG(S.D) : []).forEach(g => { if (g.merged) { const v = g.idx.map(i => num(C.price[S.D.items[i]])); if (v.some(x => x !== v[0])) dif.push(g.code + ' (' + g.idx.map(i => fmt(num(C.price[S.D.items[i]]), 2)).join(' / ') + ')'); } });
+      b.innerHTML = esc(C.blocks.length + ' bloc(s) : ' + blocList(C.blocks)) + (dif.length ? ' <span class="warn">⚠ prix D ≠ G : saisissez un prix unique (le contrat affiche le prix de D) : ' + esc(dif.join(' ; ')) + '</span>' : '') + (ov.length ? ' <span class="warn">⚠ blocs déjà attribués à : ' + esc(ov.join(' ; ')) + ' — chaque phase/élément ne pourra être facturé qu\'une fois au total (100 %).</span>' : '');
     }
   }
 
   /* ---------- situations ---------- */
   function vSit() {
     const C = S.con, last = lastOf(S.cid);
-    let h = top('Situations — ' + esc(subName(C.sid)) + ' · ' + esc(C.code), 'list') + '<div class="card"><div class="g"><div><label>Date de la situation</label><input type="date" data-o="st" data-f="date" value="' + esc(S.st.date) + '"></div><div><label>Travaux supplémentaires</label><input data-o="st" data-f="supp" value="' + esc(S.st.supp || '') + '"></div></div>' +
+    let h = top('Situations — ' + esc(subName(C.sid)) + ' · ' + esc(C.code), 'list') + '<div class="card"><div class="g"><div><label>Date de la situation</label><input type="date" data-o="st" data-f="date" value="' + esc(S.st.date) + '"></div><div><label>Travaux supplémentaires</label><input data-o="st" data-f="supp" value="' + esc(S.st.supp || '') + '"></div>' + fld('Nom du projet (contrat + facture)', 'con', 'pname') + fld('Adresse du projet (contrat + facture)', 'con', 'site') + '</div>' +
       '<h2 style="margin-top:12px">Retenues de la situation</h2><div class="g">' + EXK.map(k => '<div><label>' + EXL[k] + '</label><input data-o="st" data-ex="' + k + '" value="' + esc(S.st.ex[k] || '') + '"></div>').join('') + '</div></div>';
     h += '<div class="card"><b>Phases terminées par bloc</b> <span class="sm">(les quantités sont celles de REALISER ; ouvrez « Éléments » pour exclure un élément ou saisir un % réalisé)</span><br><span class="sm">Cocher pour tous les blocs :</span> ' + [0, 1, 2, 3].map(k => '<button data-a="phAll" data-k="' + k + '">' + esc(C.phN[k]) + ' ✓</button>').join(' ') + ' <button data-a="phNone">Tout décocher</button><div id="st-blocks" style="margin-top:8px"></div></div>';
     h += '<div id="st-res"></div><div class="card" id="st-btns"></div><div class="card"><b>Situations enregistrées</b><div id="st-sits"></div></div><div class="card"><b>Aperçu de la facture</b><div id="st-prev" style="margin-top:8px"></div></div>';
@@ -355,7 +377,7 @@
   }
   function makeInv(R, st) {
     const C = S.con, D = S.D, sub = (S.dir.find(x => x.id === C.sid) || {obj: {nom: ''}}).obj;
-    return {n: S.edit ? lastOf(S.cid).n : R.nextN, date: st.date, sub: sub.nom, code: C.code, pname: D.name, emet: C.emet, t: R.t, lines: R.lines, ops: R.ops, det: R.det, phN: C.phN.slice(), phased: R.lines.some(l => l.phase !== R.lines[0].phase),
+    return {n: S.edit ? lastOf(S.cid).n : R.nextN, date: st.date, sub: sub.nom, code: C.code, pname: C.pname || D.name, padr: (C.site && String(C.site).trim() !== String(C.pname || D.name).trim()) ? String(C.site).trim() : '', emet: C.emet, t: R.t, lines: R.lines, ops: R.ops, det: R.det, phN: C.phN.slice(), phased: R.lines.some(l => l.phase !== R.lines[0].phase),
       full: D.full, dims: D.dims, desigs: D.items.map((_, i) => nomFr(D, i)), draft: true};
   }
   function showInv(inv) {
@@ -431,6 +453,7 @@
         const R = S.cur; if (R.errors.length) return;
         const inv = makeInv(R, S.st), n = inv.n; if (!confirm((S.edit ? 'Enregistrer les modifications de la situation N° ' : 'Enregistrer la situation N° ') + n + ' ?')) return;
         const rec = recToSave(R, S.st, inv), last = lastOf(S.cid);
+        await run('st_api_put', 'stc', S.D.id, S.cid, '', S.con);
         await run('st_api_put', 'sts', S.cid, S.edit && last ? last.id : '', n, rec);
         await load(); const pr = await pdfOf(inv, null, true).catch(x => { msg('Situation enregistrée, PDF non créé : ' + x.message, true); return null; });
         S.prev = lastOf(S.cid) ? lastOf(S.cid).obj : null; S.edit = false; S.shown = null; S.st = blankSt(S.con, S.D, S.prev); S.st.date = today(); render();
@@ -459,12 +482,20 @@
       if (a === 'off') { const b = t.getAttribute('data-b'), k = +t.getAttribute('data-k'), i = +t.getAttribute('data-i'); S.st.blocks[b].off[k][i] = t.checked ? 0 : 1; return refresh(); }
       if (a === 'pp') { const b = t.getAttribute('data-b'), k = +t.getAttribute('data-k'), i = +t.getAttribute('data-i'); S.st.blocks[b].pp[k][i] = Math.max(0, Math.min(100 - shareSum(S.others, b, k, i).sum, num(t.value))); return refresh(); }
     } catch (err) { fail(err); }
-    if (t.getAttribute && t.getAttribute('data-o') === 'st') { onInput(e); refresh(); }
+    if (t.getAttribute && (t.getAttribute('data-o') === 'st' || (S.view === 'sit' && t.getAttribute('data-o') === 'con'))) { onInput(e); S.shown = null; refresh(); }
+  }
+  /* contrat : un seul prix pour un élément …D et son jumeau …G (même nom, mêmes dimensions) */
+  function syncDG(name, v) {
+    if (!S.D || !S.con) return;
+    groupDG(S.D).forEach(g => {
+      if (!g.merged || !g.idx.some(i => S.D.items[i] === name)) return;
+      g.idx.forEach(i => { const n = S.D.items[i]; S.con.price[n] = v; const inp = root && root.querySelector('input[data-p="' + n + '"]'); if (inp && inp.value !== v) inp.value = v; });
+    });
   }
   function onInput(e) {
     const t = e.target; if (!t.getAttribute || !t.getAttribute('data-o')) return;
     const o = t.getAttribute('data-o'), f = t.getAttribute('data-f'), tgt = o === 'subo' ? S.subo : o === 'st' ? S.st : S.con;
-    if (t.hasAttribute('data-p')) tgt.price[t.getAttribute('data-p')] = t.value;
+    if (t.hasAttribute('data-p')) { tgt.price[t.getAttribute('data-p')] = t.value; if (o === 'con') syncDG(t.getAttribute('data-p'), t.value); }
     else if (t.hasAttribute('data-c')) { const s = t.getAttribute('data-c'); (tgt.cnt[s] = tgt.cnt[s] || ['', ''])[+t.getAttribute('data-j')] = t.value; }
     else if (t.hasAttribute('data-ex')) tgt.ex[t.getAttribute('data-ex')] = num(t.value);
     else if (t.hasAttribute('data-i')) tgt[f][+t.getAttribute('data-i')] = t.value;
