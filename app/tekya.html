@@ -172,6 +172,51 @@ td.okc{font-weight:800;color:var(--brand)}
 .cmdt td.ctot{font-weight:800;color:var(--brand);font-size:16px}
 .cmdt .btn.sm{padding:4px 8px;font-size:12px;margin-top:6px}
 .cmdt .lg{display:block;font-size:11px;color:var(--err);margin-top:2px}
+/* fenêtre PROPOSER / REALISER */
+.modal .box.vwbox{max-width:1120px;width:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;max-height:92vh;position:relative}
+.vwh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#000));color:var(--brand-ink)}
+.vwh .vt{font-size:18px;font-weight:800;flex:1 1 220px;min-width:0}
+.vwh .vt small{display:block;font-size:12px;font-weight:600;opacity:.8;margin-top:2px}
+.vwh .chip{background:rgba(255,255,255,.18);color:#fff}
+.vwx{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;cursor:pointer;flex:0 0 auto}
+.vwx:hover{background:rgba(255,255,255,.3)}
+.vwbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.vwtabs{display:inline-flex;background:var(--line);border-radius:12px;padding:4px;gap:4px}
+.vwtabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;font-size:14px;padding:7px 18px;border-radius:9px;cursor:pointer}
+.vwtabs button.on{background:var(--surface);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.vwst{display:flex;gap:10px;flex-wrap:wrap;margin-inline-start:auto}
+.vwst .sc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 14px;min-width:92px;text-align:center}
+.vwst .sc span{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.vwst .sc b{font-size:17px;color:var(--brand)}
+.vwst .sc.g b{color:var(--ok)}
+.vwbody{overflow:auto;flex:1 1 auto}
+table.vwt{border-collapse:separate;border-spacing:0;width:100%;min-width:max-content}
+.vwt th,.vwt td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.vwt thead th{position:sticky;top:0;z-index:3;background:var(--surface2);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.3px}
+.vwt td:first-child,.vwt th:first-child{position:sticky;inset-inline-start:0;z-index:2;background:var(--surface);text-align:start;min-width:210px;border-inline-end:1px solid var(--line)}
+.vwt thead th:first-child{z-index:4;background:var(--surface2)}
+.vwt tbody tr:hover td{background:var(--brand-soft)}
+.vwt .el{display:flex;align-items:center;gap:12px}
+.vwt .th{width:64px;height:64px;flex:0 0 auto;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;cursor:zoom-in;padding:0}
+.vwt .th img{width:100%;height:100%;object-fit:contain;display:block}
+.vwt .th.no{cursor:default;color:var(--muted);font-size:20px;background:var(--surface2)}
+.vwt .en{font-weight:800;white-space:normal;line-height:1.3}
+.vwt .en small.dm{display:block;font-weight:600}
+.vwt td.c{font-size:15px;font-weight:700}
+.vwt td.c.z{color:var(--muted);font-weight:500}
+.vwt td.c.ok{background:var(--ok-soft);color:var(--ok)}
+.vwt td.c.part{background:var(--accent-soft,#fef3d9);color:#a15c00}
+.vwt td.c small{display:block;font-size:11px;font-weight:600;opacity:.75}
+.vwt td.tt{font-weight:800;color:var(--brand);font-size:16px;min-width:110px}
+.vwt .pb{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:5px}
+.vwt .pb i{display:block;height:100%;background:var(--ok)}
+.vwt tfoot td{position:sticky;bottom:0;z-index:3;background:var(--surface2);font-weight:800;color:var(--brand);border-top:2px solid var(--line);border-bottom:0}
+.vwt tfoot td:first-child{z-index:4}
+.vwzoom{position:absolute;inset:0;background:rgba(10,16,28,.82);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;cursor:zoom-out}
+.vwzoom .im{background:#fff;border-radius:16px;padding:14px;max-width:92%;max-height:74%;display:grid;place-items:center}
+.vwzoom img{max-width:100%;max-height:60vh;object-fit:contain;display:block}
+.vwzoom .cap{color:#fff;font-weight:800;font-size:16px;text-align:center}
+@media(max-width:640px){.vwh,.vwbar{padding:12px 14px}.vwst{margin-inline-start:0;width:100%}.vwst .sc{flex:1}.vwt td:first-child,.vwt th:first-child{min-width:150px}.vwt .th{width:48px;height:48px}}
 .typebox{margin-top:16px}
 
 /* ELEMENT : liste des éléments */
@@ -2049,7 +2094,7 @@ const I18N = {
     cmdBtn:'طلب', ordersBtn:'الطلبات', cmdT:'طلب جديد (Commande)',
     cmdSub:'اختر التاريخ ثم أدخل في كل خلية (عنصر × بلوك) الكمية المطلوبة؛ المجموع هو كمية العنصر في الطلب. تحت كل خلية المتبقي = PROPOSER − ما طُلب سابقاً. الحد الأقصى 5 عناصر.',
     cDate:'التاريخ', cBlocs:'البلوكات', cAll:'تحديد الكل', cNone:'إلغاء التحديد', cItems:'العناصر وكمياتها',
-    cCount:'{n} / 5 عناصر', cMax:'لا يمكن طلب أكثر من 5 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', cRest:'المتبقي', cTot:'المجموع', cFill:'املأ المتبقي', cLegacy:'طلبات قديمة بلا تفصيل: {n}', cLoadErr:'تعذر تحميل الكميات المتبقية', cNeedBloc:'اختر بلوكاً واحداً على الأقل.',
+    cCount:'{n} / 5 عناصر', cMax:'لا يمكن طلب أكثر من 5 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', vwBtn:'عرض الجداول', vwProg:'التقدم', vwNoImg:'لا توجد صورة', cRest:'المتبقي', cTot:'المجموع', cFill:'املأ المتبقي', cLegacy:'طلبات قديمة بلا تفصيل: {n}', cLoadErr:'تعذر تحميل الكميات المتبقية', cNeedBloc:'اختر بلوكاً واحداً على الأقل.',
     cNeedItem:'أدخل كمية عنصر واحد على الأقل.', cNeedDate:'اختر التاريخ.', cSend:'إدخال', cSending:'جارٍ إنشاء الطلب…',
     cOk:'تم إنشاء الطلب وحفظه (PDF)', cErr:'تعذّر إنشاء الطلب', cPicPh:'رقم الصورة (SCHEMA)',
     ordT:'الطلبات المحفوظة', ordEmpty:'لا توجد طلبات محفوظة.', ordOpen:'فتح / طباعة', ordDelConfirm:'حذف هذا الطلب (PDF)؟',
@@ -2109,7 +2154,7 @@ elemBtn:'ELEMENT', elT:'العناصر', elSub:'اضغط على عنصر لعر�
     cmdBtn:'Commande', ordersBtn:'Commandes', cmdT:'Nouvelle commande',
     cmdSub:'Choisissez la date, puis saisissez la quantité dans chaque case (élément × bloc) ; le total est la quantité de l\'élément dans la commande. Sous chaque case : reste = PROPOSER − déjà commandé. Maximum 5 éléments.',
     cDate:'Date', cBlocs:'Blocs', cAll:'Tout sélectionner', cNone:'Tout désélectionner', cItems:'Éléments et quantités',
-    cCount:'{n} / 5 éléments', cMax:'Maximum 5 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', cRest:'Reste', cTot:'Total', cFill:'Remplir le reste', cLegacy:'Anciennes commandes sans détail : {n}', cLoadErr:'Impossible de charger les quantités restantes', cNeedBloc:'Sélectionnez au moins un bloc.',
+    cCount:'{n} / 5 éléments', cMax:'Maximum 5 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', vwBtn:'Tableaux', vwProg:'Avancement', vwNoImg:'Pas d\'image', cRest:'Reste', cTot:'Total', cFill:'Remplir le reste', cLegacy:'Anciennes commandes sans détail : {n}', cLoadErr:'Impossible de charger les quantités restantes', cNeedBloc:'Sélectionnez au moins un bloc.',
     cNeedItem:'Saisissez la quantité d\'au moins un élément.', cNeedDate:'Choisissez la date.', cSend:'Valider', cSending:'Création de la commande…',
     cOk:'Commande créée et enregistrée (PDF)', cErr:'Échec de la création de la commande', cPicPh:'N° image (SCHEMA)',
     ordT:'Commandes enregistrées', ordEmpty:'Aucune commande enregistrée.', ordOpen:'Ouvrir / Imprimer', ordDelConfirm:'Supprimer cette commande (PDF) ?',
@@ -2748,7 +2793,7 @@ function realHTML() {
 
   return `<div class="wtitle">
       <button class="btn sm" data-act="home">${ico(IC.back, 'flip')} ${t('backHome')}</button>
-      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div></div>
+      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div><button class="btn sm" type="button" data-act="vw" data-id="${esc(p.id)}" style="margin-inline-start:auto">${ico(IC.sheet)} ${t('vwBtn')}</button></div>
     <section class="card"><h2>${t('realT')}</h2><p class="sub">${t('rbSub')}</p>
       <label class="field" style="max-width:260px;margin:8px 0 0"><span>${t('rBloc')}</span><select class="inp" data-rf="v">${vOpts}</select></label>
       <div class="tw"><table class="tfix"><thead><tr><th>${t('colEl')}</th><th>${t('required')}</th><th>${t('doneQ')}</th><th>${t('remain')}</th></tr></thead><tbody>${srows}</tbody>
@@ -2816,7 +2861,7 @@ function cmdHTML() {
   if (!p || !C) return `<div class="card empty"><button class="btn primary" data-act="home">${t('backHome')}</button></div>`;
   const head = `<div class="wtitle">
       <button class="btn sm" data-act="home">${ico(IC.back, 'flip')} ${t('backHome')}</button>
-      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div></div>`;
+      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div><button class="btn sm" type="button" data-act="vw" data-id="${esc(p.id)}" style="margin-inline-start:auto">${ico(IC.sheet)} ${t('vwBtn')}</button></div>`;
   if (C.loading || !C.rem) return head + `<section class="card"><h2>${t('cmdT')}</h2><div class="empty"><div class="spin"></div><p class="sub">${t('loading')}</p></div></section>`;
   const nb = NB(p), ni = NI(p), full = cmdCount() >= 5;
   const th = Array.from({length:nb}, (_, b) => `<th>Bloc ${b + 1}</th>`).join('');
@@ -2933,7 +2978,7 @@ function ordersHTML() {
     : `<p class="sub">${t('ordEmpty')}</p>`;
   return `<div class="wtitle">
       <button class="btn sm" data-act="home">${ico(IC.back, 'flip')} ${t('backHome')}</button>
-      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div></div>
+      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div><button class="btn sm" type="button" data-act="vw" data-id="${esc(p.id)}" style="margin-inline-start:auto">${ico(IC.sheet)} ${t('vwBtn')}</button></div>
     <section class="card"><h2>${t('ordT')}</h2>${body}
       <div class="actions" style="justify-content:flex-end"><button class="btn primary" data-act="cmd" data-id="${esc(p.id)}">${ico(IC.plus)} ${t('newOrder')}</button></div></section>`;
 }
@@ -3307,6 +3352,7 @@ function doPrint() {
 function renderModal() {
   const m = $('#modal'), pm = state.pm;
   if (state.sm) { m.innerHTML = spModalHTML(); spPreview_(); return; }
+  if (state.vw) { m.innerHTML = vwHTML(); return; }
   if (!pm) { m.innerHTML = ''; return; }
   const p = state.projects.find(x => x.id === pm.id); if (!p) { m.innerHTML = ''; return; }
   m.innerHTML = `<div class="modal" id="modalBg"><div class="box">
@@ -3537,9 +3583,57 @@ function backToGrid_() {
   });
 }
 
+/* ---------- fenêtre « Tableaux » : PROPOSER / REALISER avec images des éléments ---------- */
+const vwKey = v => { const k = String(v == null ? '' : v).trim().toLowerCase().replace(/\.(png|jpe?g|gif|webp)$/, ''); return /^\d+$/.test(k) ? String(parseInt(k, 10)) : k; };
+async function vwLoadImgs(V, p) {
+  const keys = Array.from(new Set((p.pics || []).map(vwKey).filter(Boolean)));
+  if (!keys.length) return;
+  try {
+    const r = await api.call('apiSchemaImages', keys);
+    if (state.vw !== V) return;
+    V.imgs = r || {}; renderModal();
+  } catch (e) { /* sans images : les cases vides restent affichées */ }
+}
+function vwHTML() {
+  const V = state.vw, p = state.projects.find(x => String(x.id) === String(V.id)); if (!p) return '';
+  const nb = NB(p), ni = NI(p), rm = realMatrix(p), R = V.k === 'REALISER';
+  const colT = new Array(nb).fill(0); let allN = 0, allD = 0, rows = '', fN = 0, fD = 0;
+  for (let i = 0; i < ni; i++) {
+    let rn = 0, rd = 0, cells = '';
+    for (let b = 0; b < nb; b++) {
+      const need = bTot(p, p.blocs[b], i), d = rm[b][i];
+      rn += need; rd += d; colT[b] += R ? d : need;
+      if (R) cells += `<td class="c ${need > 0 && d >= need ? 'ok' : d > 0 ? 'part' : 'z'}">${d > 0 ? d : '–'}${need > 0 ? `<small>/ ${r2(need)}</small>` : ''}</td>`;
+      else cells += `<td class="c ${need > 0 ? '' : 'z'}">${need > 0 ? r2(need) : '–'}</td>`;
+    }
+    allN += rn; allD += rd;
+    const pct = rn > 0 ? Math.min(100, Math.round(rd / rn * 100)) : 0;
+    const img = V.imgs[vwKey((p.pics || [])[i])];
+    const th = img ? `<button type="button" class="th" data-act="vwzoom" data-i="${i}" title="${esc(p.items[i])}"><img alt="" src="${esc(img)}"></button>` : `<span class="th no" title="${t('vwNoImg')}">▣</span>`;
+    const tot = R ? `<td class="tt">${r2(rd)} <small style="font-weight:600;color:var(--muted)">/ ${r2(rn)}</small><div class="pb"><i style="width:${pct}%"></i></div></td>` : `<td class="tt">${r2(rn)}</td>`;
+    rows += `<tr><td><div class="el">${th}<div class="en" dir="auto">${elLabel(p, i)}</div></div></td>${cells}${tot}</tr>`;
+  }
+  fN = allN; fD = allD;
+  const gp = fN > 0 ? Math.min(100, Math.round(fD / fN * 100)) : 0;
+  const head = Array.from({length: nb}, (_, b) => `<th>BLOC ${b + 1}</th>`).join('');
+  const foot = colT.map(v => `<td>${r2(v)}</td>`).join('');
+  const zi = V.zoom != null ? V.zoom : null;
+  const zoom = zi != null && V.imgs[vwKey((p.pics || [])[zi])] ? `<div class="vwzoom" data-act="vwzoomx"><div class="im"><img alt="" src="${esc(V.imgs[vwKey(p.pics[zi])])}"></div><div class="cap" dir="auto">${esc(p.items[zi])}${p.dims && p.dims[zi] ? ' · ' + esc(dimTxt(p.dims[zi])) : ''}</div></div>` : '';
+  return `<div class="modal" id="modalBg"><div class="box vwbox">
+    <div class="vwh"><div class="vt" dir="auto">${esc(p.name)}<small>${t('vwBtn')}</small></div><span class="chip">${esc(p.code)}</span><button class="vwx" type="button" data-act="vwclose" aria-label="${t('close')}">×</button></div>
+    <div class="vwbar"><div class="vwtabs">${['PROPOSER', 'REALISER'].map(k => `<button type="button" data-act="vwtab" data-k="${k}" class="${V.k === k ? 'on' : ''}">${k}</button>`).join('')}</div>
+      <div class="vwst"><div class="sc"><span>PROPOSER</span><b>${r2(fN)}</b></div><div class="sc g"><span>REALISER</span><b>${r2(fD)}</b></div><div class="sc"><span>${t('vwProg')}</span><b>${gp}%</b></div></div></div>
+    <div class="vwbody"><table class="vwt"><thead><tr><th>${t('colEl')}</th>${head}<th>${t('cTot')}</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td>${t('grandT')}</td>${foot}<td>${r2(R ? fD : fN)}</td></tr></tfoot></table></div>
+    ${zoom}</div></div>`;
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.vw) { if (state.vw.zoom != null) state.vw.zoom = null; else state.vw = null; renderModal(); }
+});
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
-  if (e.target.id === 'modalBg') { if (state.sm) { spCancel_(); return; } state.pm = null; renderModal(); return; }
+  if (e.target.id === 'modalBg') { if (state.sm) { spCancel_(); return; } if (state.vw) { state.vw = null; renderModal(); return; } state.pm = null; renderModal(); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, p = state.p;
   switch (a) {
@@ -3578,6 +3672,14 @@ document.addEventListener('click', e => {
       state.rid = el.dataset.id; { const C = state.cm = {d:todayISO(), qb:{}, rem:null, loading:true}; state.view = 'cmd'; render(); window.scrollTo({top:0}); cmdLoad(C, state.rid); }
       break;
     case 'cmdfill': cmdFill(+el.dataset.i); break;
+    case 'vw': {
+      const p0 = state.projects.find(x => String(x.id) === String(el.dataset.id)); if (!p0) break;
+      const V = state.vw = {id:p0.id, k:'PROPOSER', imgs:{}, zoom:null}; renderModal(); vwLoadImgs(V, p0); break;
+    }
+    case 'vwclose': state.vw = null; renderModal(); break;
+    case 'vwtab': if (state.vw) { state.vw.k = el.dataset.k; const bd = document.querySelector('.vwbody'), y = bd ? bd.scrollTop : 0; renderModal(); const b2 = document.querySelector('.vwbody'); if (b2) b2.scrollTop = y; } break;
+    case 'vwzoom': if (state.vw) { state.vw.zoom = +el.dataset.i; renderModal(); } break;
+    case 'vwzoomx': if (state.vw) { state.vw.zoom = null; renderModal(); } break;
     case 'orders':
       state.rid = el.dataset.id; state.view = 'orders'; state.orders = []; loadOrders(); window.scrollTo({top:0});
       break;
