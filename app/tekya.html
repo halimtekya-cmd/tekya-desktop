@@ -314,14 +314,14 @@ body.onlogin main{padding-top:0}
 
 /* ===== Style « vidéo » : vert-teal, cartes plates, pastilles ===== */
 :root{
-  --bg:#eff1ee; --surface:#ffffff; --surface2:#f4f5f3; --ink:#1b2422; --muted:#6b7673; --line:#dfe4e1;
-  --brand:#13625d; --brand-ink:#ffffff; --brand-soft:#dcebe8; --gold:#13625d; --accent-soft:#eef4f2;
-  --ok:#13625d; --ok-soft:#dcebe8; --err:#c0392b; --err-soft:#fbe9e6;
-  --radius:14px; --shadow:0 1px 2px rgba(20,40,36,.05);
+  --bg:#eef2f8; --surface:#ffffff; --surface2:#f4f7fc; --ink:#0e1b36; --muted:#5f6c85; --line:#dfe6f1;
+  --brand:#112756; --brand-ink:#ffffff; --brand-soft:#e1e8f6; --gold:#112756; --accent-soft:#eef2fa;
+  --ok:#112756; --ok-soft:#e1e8f6; --err:#c0392b; --err-soft:#fbe9e6;
+  --radius:14px; --shadow:0 1px 2px rgba(14,27,54,.05);
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#0e1514;--surface:#16201e;--surface2:#1b2826;--ink:#e7efed;--muted:#97a8a4;--line:#273835;
-    --brand:#4fb3aa;--brand-ink:#06201d;--brand-soft:#173532;--gold:#4fb3aa;--accent-soft:#1a2b29;--ok:#4fb3aa;--ok-soft:#173532;--err:#f08a7e;--err-soft:#3a1c18}
+  :root{--bg:#0a101c;--surface:#131b2b;--surface2:#182236;--ink:#e9eef8;--muted:#9aa7bf;--line:#232f48;
+    --brand:#6f9bf0;--brand-ink:#0a1630;--brand-soft:#17264a;--gold:#6f9bf0;--accent-soft:#16213a;--ok:#6f9bf0;--ok-soft:#17264a;--err:#f08a7e;--err-soft:#3a1c18}
 }
 body{font-size:15px}
 main{max-width:640px;padding:14px 14px 70px}
@@ -330,15 +330,15 @@ main{max-width:640px;padding:14px 14px 70px}
 .topbar .in{max-width:640px;padding:10px 14px}
 .wordmark{font-size:20px;border-bottom:2px solid rgba(255,255,255,.55)}
 .topbar .seg,.lcard .seg{background:rgba(255,255,255,.14);border-color:transparent}
-.topbar .seg button,.lcard .seg button{color:#d6ebe8}
+.topbar .seg button,.lcard .seg button{color:#d6e1fa}
 .topbar .seg button.on,.lcard .seg button.on{background:#fff;color:var(--brand)}
 .lcard{background:var(--brand);box-shadow:0 14px 40px rgba(19,98,93,.3);border-radius:22px}
-.lsub{color:#cfe6e3}
+.lsub{color:#d3def5}
 .lline{background:#fff;opacity:.7}
 .lbtn{color:var(--brand)!important}
 .phero{background:var(--brand);border-radius:16px;box-shadow:none}
 .phero .pcode2{border-bottom-color:rgba(255,255,255,.55)}
-.phero .pname,.phero .stats span,.phero .pdate{color:#cfe6e3}
+.phero .pname,.phero .stats span,.phero .pdate{color:#d3def5}
 .ptile::before{background:var(--brand)}
 .ptile{border-radius:14px;box-shadow:none}
 
@@ -3884,7 +3884,15 @@ try { lang = localStorage.getItem(LS_LANG) || 'ar'; } catch (e) {}
 applyLang(I18N[lang] ? lang : 'ar');
 refresh();
 
-window.__wm = {state, bTot, iTot, grandQty, mTot, refresh};
+window.__wm = {state, bTot, iTot, grandQty, mTot, refresh, render,
+  /* verrouillage : retour à la première page (mot de passe obligatoire) */
+  lock() {
+    if (state.view === 'login') return;
+    const t = document.getElementById('term'); if (t) t.remove();
+    state.pm = null; state.sm = null; state.vw = null; state.cm = null;
+    const m = document.getElementById('modal'); if (m) m.innerHTML = '';
+    state.view = 'login'; render(); window.scrollTo({top:0});
+  }};
 })();
 </script>
 <script>
@@ -3944,7 +3952,7 @@ window.__wm = {state, bTot, iTot, grandQty, mTot, refresh};
 
 <style>
 .locpin{position:absolute;top:10px;inset-inline-end:10px;z-index:2;width:32px;height:32px;border-radius:50%;
-  display:grid;place-items:center;cursor:pointer;background:var(--brand,#13625d);color:var(--brand-ink,#fff);
+  display:grid;place-items:center;cursor:pointer;background:var(--brand,#112756);color:var(--brand-ink,#fff);
   box-shadow:0 2px 5px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent}
 .locpin svg{width:18px;height:18px;pointer-events:none}
 .locpin:active{transform:scale(.92)}
