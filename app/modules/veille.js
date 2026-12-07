@@ -22,6 +22,7 @@
     box.innerHTML = '<div class="w">TEKYA</div><div class="f">POWERED BY GHAOUI HALIM 2026</div>';
     document.body.appendChild(box);
     shownAt = Date.now();
+    try { if (window.__wm && window.__wm.lock) window.__wm.lock(); } catch (e) {}   /* retour à la 1re page : mot de passe obligatoire */
     const w = box.firstChild;
     let W = box.clientWidth, H = box.clientHeight, ww = w.offsetWidth, wh = w.offsetHeight;
     let x = Math.random() * Math.max(1, W - ww), y = Math.random() * Math.max(1, H - wh);

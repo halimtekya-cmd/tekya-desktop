@@ -18,12 +18,12 @@
   st.textContent = `
 #gsDlg{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;direction:ltr;text-align:left}
 #gsDlg .in{background:#fff;color:#1b2422;border-radius:12px;padding:18px;width:min(560px,92vw);font:14px/1.5 Arial,Helvetica,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)}
-#gsDlg h3{margin:0 0 10px;color:#13625d;font-size:17px}
+#gsDlg h3{margin:0 0 10px;color:#112756;font-size:17px}
 #gsDlg label{display:block;font-size:12px;color:#6b7673;margin:10px 0 3px}
 #gsDlg input[type=text],#gsDlg input[type=password]{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cfd8d5;border-radius:8px;font:inherit}
 #gsDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
-#gsDlg button{font:inherit;font-weight:700;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid #13625d;background:#fff;color:#13625d}
-#gsDlg button.pri{background:#13625d;color:#fff}
+#gsDlg button{font:inherit;font-weight:700;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid #112756;background:#fff;color:#112756}
+#gsDlg button.pri{background:#112756;color:#fff}
 #gsDlg .hint{font-size:12px;color:#6b7673;margin-top:8px}
 #gsDlg .chk{display:flex;gap:6px;align-items:center;margin-top:12px;font-size:13px}`;
   document.head.appendChild(st);

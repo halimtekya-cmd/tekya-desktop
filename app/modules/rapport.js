@@ -5,7 +5,7 @@
   'use strict';
   if (document.getElementById('rp-root')) return;
   var st = document.createElement('style');
-  st.textContent = "\n#rp-root{display:none;position:fixed;inset:0;z-index:99998;overflow:auto;background:#e9eeec;color:#1b2422;direction:ltr;text-align:left;font:14px/1.45 Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%}\n#rp-root.on{display:block}\n#rp-root *{box-sizing:border-box}\n#rp-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#13625d;color:#fff}\n#rp-bar b{letter-spacing:.25em;font-size:16px;margin-right:auto}\n#rp-bar button,#rp-bar a{font:inherit;font-size:13px;font-weight:700;color:#13625d;background:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;text-decoration:none}\n#rp-bar button:disabled{opacity:.55;cursor:default}\n#rp-bar a{display:none;background:#dcebe8}\n#rp-bar a.on{display:inline-block}\n#rp-msg{font-size:12px;color:#cfe6e3}\n#rp-page{max-width:920px;margin:12px auto 40px;background:#fff;padding:16px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12)}\n#rp-page table{font-family:Arial,Helvetica,sans-serif}\n";
+  st.textContent = "\n#rp-root{display:none;position:fixed;inset:0;z-index:99998;overflow:auto;background:#e9eeec;color:#1b2422;direction:ltr;text-align:left;font:14px/1.45 Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%}\n#rp-root.on{display:block}\n#rp-root *{box-sizing:border-box}\n#rp-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#112756;color:#fff}\n#rp-bar b{letter-spacing:.25em;font-size:16px;margin-right:auto}\n#rp-bar button,#rp-bar a{font:inherit;font-size:13px;font-weight:700;color:#112756;background:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;text-decoration:none}\n#rp-bar button:disabled{opacity:.55;cursor:default}\n#rp-bar a{display:none;background:#e1e8f6}\n#rp-bar a.on{display:inline-block}\n#rp-msg{font-size:12px;color:#d3def5}\n#rp-page{max-width:920px;margin:12px auto 40px;background:#fff;padding:16px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12)}\n#rp-page table{font-family:Arial,Helvetica,sans-serif}\n";
   document.head.appendChild(st);
   var box = document.createElement('div');
   box.innerHTML = "<div id=\"rp-root\" aria-hidden=\"true\">\n  <div id=\"rp-bar\">\n    <b>TEKYA</b>\n    <span id=\"rp-msg\"></span>\n    <a id=\"rp-link\" href=\"#\" target=\"_blank\" rel=\"noopener\">Ouvrir le PDF / PDF'yi a\u00e7</a>\n    <button type=\"button\" id=\"rp-sel\" style=\"display:none\">S\u00e9lection / Se\u00e7im</button>\n    <button type=\"button\" id=\"rp-ref\">Actualiser / Yenile</button>\n    <button type=\"button\" id=\"rp-pdf\">PDF</button>\n    <button type=\"button\" id=\"rp-x\">Fermer / Kapat</button>\n  </div>\n  <div id=\"rp-page\"></div>\n</div>";
@@ -30,7 +30,7 @@
 
 /* ---------- réglages ---------- */
 var RP_CO = 'SARL TEKYA ALUMINIUM PVC';           // ligne sous « TEKYA » dans l'en-tête
-var GREEN = '#13625d', SOFT = '#dcebe8', LINE = '#cfd8d5', MUTED = '#6b7673', RED = '#c0392b', AMB = '#b7791f';
+var GREEN = '#112756', SOFT = '#e1e8f6', LINE = '#cfd8d5', MUTED = '#6b7673', RED = '#c0392b', AMB = '#b7791f';
 var DAY = 86400000, WEEK = 7 * DAY;
 
 var pw = null, cur = null, busy = false, gsel = {};
@@ -168,7 +168,7 @@ function realValue(calc) {
 }
 
 /* ---------- gabarit HTML (tableaux + styles en ligne : identique à l'écran et au PDF) ---------- */
-var TH = 'background:#13625d;color:#ffffff;padding:5px 6px;border:1px solid #0e4c48;font-size:11px;text-align:center;';
+var TH = 'background:#112756;color:#ffffff;padding:5px 6px;border:1px solid #0a1a3a;font-size:11px;text-align:center;';
 var TD = 'padding:4px 6px;border:1px solid #cfd8d5;font-size:11px;text-align:center;';
 function tb() { return '<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%">'; }
 function sc(h) { return '<div style="overflow-x:auto">' + h + '</div>'; }
@@ -273,9 +273,9 @@ function narrative(c) {
 function headerHTML(fr, tr) {
   return '<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%"><tr>' +
     '<td style="background:' + GREEN + ';color:#ffffff;padding:14px 16px"><div style="font-size:30px;font-weight:bold;letter-spacing:9px;color:#ffffff">TEKYA</div>' +
-    '<div style="font-size:10px;letter-spacing:2px;color:#cfe6e3;margin-top:2px">' + esc(RP_CO) + '</div></td>' +
+    '<div style="font-size:10px;letter-spacing:2px;color:#d3def5;margin-top:2px">' + esc(RP_CO) + '</div></td>' +
     '<td align="right" style="background:' + GREEN + ';color:#ffffff;padding:14px 16px;text-align:right"><div style="font-size:15px;font-weight:bold;color:#ffffff">' + fr + '</div>' +
-    '<div style="font-size:12px;color:#cfe6e3">' + tr + '</div>' +
+    '<div style="font-size:12px;color:#d3def5">' + tr + '</div>' +
     '<div style="font-size:11px;color:#ffffff;margin-top:4px">Date / Tarih : ' + fmtDate(Date.now()) + '</div></td></tr></table>';
 }
 function footHTML() {
@@ -313,8 +313,8 @@ function buildReport(c) {
   d.els.forEach(function (e) {
     r += '<tr>' + td(elLbl(e), 'text-align:left') + td(fmt(e.req)) + td('<b>' + fmt(e.done) + '</b>') + td(sgn(e.rest), 'font-weight:bold;color:' + RED) + td(pctTxt(e.pct)) + td(bar(e.pct)) + '</tr>';
   });
-  r += '<tr>' + td('<b>TOTAL</b>', 'text-align:left;background:#eef4f2') + td('<b>' + fmt(d.P) + '</b>', 'background:#eef4f2') + td('<b>' + fmt(d.R) + '</b>', 'background:#eef4f2') +
-    td('<b>' + fmt(d.rest) + '</b>', 'background:#eef4f2;color:' + RED) + td('<b>' + pctTxt(d.pct) + '</b>', 'background:#eef4f2') + td(bar(d.pct), 'background:#eef4f2') + '</tr></tbody></table>';
+  r += '<tr>' + td('<b>TOTAL</b>', 'text-align:left;background:#eef2fa') + td('<b>' + fmt(d.P) + '</b>', 'background:#eef2fa') + td('<b>' + fmt(d.R) + '</b>', 'background:#eef2fa') +
+    td('<b>' + fmt(d.rest) + '</b>', 'background:#eef2fa;color:' + RED) + td('<b>' + pctTxt(d.pct) + '</b>', 'background:#eef2fa') + td(bar(d.pct), 'background:#eef2fa') + '</tr></tbody></table>';
   h.push(sc(r));
 
   /* 4. par bloc */
@@ -344,9 +344,9 @@ function buildReport(c) {
       d.els.forEach(function (e) { var v = r2(d.need[x.b][e.i] - d.real[x.b][e.i]); r += td(v > 0 ? fmt(v) : '', v > 0 ? 'background:#fbefe6' : ''); });
       r += td('<b>' + fmt(x.rest) + '</b>', 'color:' + RED) + '</tr>';
     });
-    r += '<tr>' + td('<b>TOTAL</b>', 'background:#eef4f2');
-    d.els.forEach(function (e) { r += td('<b>' + (e.rest > 0 ? fmt(e.rest) : '') + '</b>', 'background:#eef4f2'); });
-    r += td('<b>' + fmt(d.rest) + '</b>', 'background:#eef4f2;color:' + RED) + '</tr></tbody></table>';
+    r += '<tr>' + td('<b>TOTAL</b>', 'background:#eef2fa');
+    d.els.forEach(function (e) { r += td('<b>' + (e.rest > 0 ? fmt(e.rest) : '') + '</b>', 'background:#eef2fa'); });
+    r += td('<b>' + fmt(d.rest) + '</b>', 'background:#eef2fa;color:' + RED) + '</tr></tbody></table>';
     h.push(sc(r));
   }
 
@@ -558,8 +558,8 @@ function buildGlobal(c) {
       td(fmt(x.d.P)) + td('<b>' + fmt(x.d.R) + '</b>') + td(sgn(x.d.rest), 'font-weight:bold;color:' + RED) + td(pctTxt(x.d.pct)) + td(bar(x.d.pct)) +
       td('<span style="color:' + b[2] + ';font-weight:bold">' + b[0] + '</span><br><span style="font-size:9px;color:' + MUTED + '">' + b[1] + '</span>') + '</tr>';
   });
-  r += '<tr>' + td('<b>TOTAL</b>', 'text-align:left;background:#eef4f2') + td('<b>' + fmt(G.P) + '</b>', 'background:#eef4f2') + td('<b>' + fmt(G.R) + '</b>', 'background:#eef4f2') +
-    td('<b>' + fmt(G.rest) + '</b>', 'background:#eef4f2;color:' + RED) + td('<b>' + pctTxt(G.pct) + '</b>', 'background:#eef4f2') + td(bar(G.pct), 'background:#eef4f2') + td('', 'background:#eef4f2') + '</tr></tbody></table>';
+  r += '<tr>' + td('<b>TOTAL</b>', 'text-align:left;background:#eef2fa') + td('<b>' + fmt(G.P) + '</b>', 'background:#eef2fa') + td('<b>' + fmt(G.R) + '</b>', 'background:#eef2fa') +
+    td('<b>' + fmt(G.rest) + '</b>', 'background:#eef2fa;color:' + RED) + td('<b>' + pctTxt(G.pct) + '</b>', 'background:#eef2fa') + td(bar(G.pct), 'background:#eef2fa') + td('', 'background:#eef2fa') + '</tr></tbody></table>';
   h.push(sc(r));
   h.push(footHTML());
   return h.join('');

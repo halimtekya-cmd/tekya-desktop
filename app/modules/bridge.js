@@ -99,12 +99,14 @@
   (function () {
     const st = document.createElement('style');
     st.textContent = `
-#tbTools{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:0 14px 10px;max-width:640px;margin:0 auto;direction:ltr}
+#tbTools{display:flex;gap:6px;align-items:center;direction:ltr;margin-inline-start:auto}
 #tbTools[hidden]{display:none}
-#tbTools .tbt{width:38px;height:38px;flex:none;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;font:inherit;line-height:1}
+#tbTools .tbt{width:34px;height:34px;flex:none;border:0;border-radius:9px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;font:inherit;line-height:1}
 #tbTools .tbt:hover{background:rgba(255,255,255,.28)}
 #tbTools .tbt:disabled{opacity:.5;cursor:wait}
-#tbTools .tbt svg{display:block}
+#tbTools .tbt svg{display:block;width:18px;height:18px}
+.topbar .in .spacer{flex:0 1 auto}
+@media (max-width:560px){.topbar .in{flex-wrap:wrap}#tbTools{order:5;width:100%;justify-content:center;margin:0}}
 #tkLogo{text-align:center;margin:4px 0 16px;direction:ltr;background:#112756;border-radius:14px;padding:12px 16px;box-shadow:0 4px 14px rgba(17,39,86,.28)}
 #tkLogo img{display:block;margin:0 auto;width:min(380px,86%);height:auto}
 .topbar{background:#112756!important}
@@ -114,7 +116,7 @@
     document.head.appendChild(st);
     const bar = () => {
       let t = document.getElementById('tbTools');
-      if (!t) { const tb = document.querySelector('.topbar'); if (!tb) return null; t = document.createElement('div'); t.id = 'tbTools'; t.hidden = true; tb.appendChild(t); }
+      if (!t) { const row = document.querySelector('.topbar .in'); if (!row) return null; t = document.createElement('div'); t.id = 'tbTools'; t.hidden = true; const ref = row.querySelector('#topRef'); row.insertBefore(t, ref || null); }
       return t;
     };
     X_tool = (id, svg, title, ord) => {
