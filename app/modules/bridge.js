@@ -17,6 +17,7 @@
     async trash() { return true; }
   };
 
+  let X_tool, X_toast, X_chrome;
   const key = v => { const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\.(png|jpe?g|gif|webp)$/, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
 
@@ -93,5 +94,82 @@
     return {ok: true, sch: p.sch, pics: p.pics};
   });
 
-  window.tekyaX = {N, key, uuid, getLib, setLib, projects, origCall, register, toInt};
+
+  /* ---------- interface commune : barre d'outils dans l'en-tête + logo TEKYA bleu ---------- */
+  (function () {
+    const st = document.createElement('style');
+    st.textContent = `
+#tbTools{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:0 14px 10px;max-width:640px;margin:0 auto;direction:ltr}
+#tbTools[hidden]{display:none}
+#tbTools .tbt{width:38px;height:38px;flex:none;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;font:inherit;line-height:1}
+#tbTools .tbt:hover{background:rgba(255,255,255,.28)}
+#tbTools .tbt:disabled{opacity:.5;cursor:wait}
+#tbTools .tbt svg{display:block}
+#tkLogo{text-align:center;margin:6px 0 16px;direction:ltr}
+#tkLogo span{display:inline-block;font-weight:800;font-size:32px;letter-spacing:.3em;padding:0 0 6px .3em;line-height:1;color:#1f5fd1;border-bottom:4px solid #1f5fd1;font-family:Arial,Helvetica,sans-serif}
+@media (prefers-color-scheme:dark){#tkLogo span{color:#5b8def;border-color:#5b8def}}
+#gsMsg{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);z-index:9999;max-width:min(560px,92vw);background:#13625d;color:#fff;border-radius:10px;padding:9px 14px;font:13px/1.45 Arial,Helvetica,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);direction:ltr;text-align:center;cursor:pointer}
+#gsMsg[hidden]{display:none}
+#gsMsg.bad{background:#b3382c}`;
+    document.head.appendChild(st);
+    const bar = () => {
+      let t = document.getElementById('tbTools');
+      if (!t) { const tb = document.querySelector('.topbar'); if (!tb) return null; t = document.createElement('div'); t.id = 'tbTools'; t.hidden = true; tb.appendChild(t); }
+      return t;
+    };
+    X_tool = (id, svg, title, ord) => {
+      const t = bar(); if (!t) return null;
+      let b = document.getElementById(id);
+      if (!b) { b = document.createElement('button'); b.id = id; b.type = 'button'; b.className = 'tbt'; b.innerHTML = svg; b.style.order = ord || 0; t.appendChild(b); }
+      b.title = title; b.setAttribute('aria-label', title);
+      return b;
+    };
+    X_toast = (txt, cls, ms) => {
+      let m = document.getElementById('gsMsg');
+      if (!m) { m = document.createElement('div'); m.id = 'gsMsg'; m.hidden = true; m.onclick = () => { m.hidden = true; }; document.body.appendChild(m); }
+      clearTimeout(m._t);
+      if (!txt) { m.hidden = true; return; }
+      m.textContent = txt; m.className = cls || ''; m.hidden = false;
+      if (ms !== 0) m._t = setTimeout(() => { m.hidden = true; }, ms || (cls === 'bad' ? 15000 : 7000));
+    };
+    function chrome() {
+      const w = window.__wm, home = !!(w && w.state && w.state.view === 'home');
+      const t = bar(); if (t) t.hidden = !home || !t.children.length;
+      const host = document.querySelector('#app .pgrid');
+      let lg = document.getElementById('tkLogo');
+      if (home && host && !lg) { lg = document.createElement('div'); lg.id = 'tkLogo'; lg.innerHTML = '<span>TEKYA</span>'; host.parentNode.insertBefore(lg, host); }
+    }
+    let sch = false;
+    new MutationObserver(() => { if (sch) return; sch = true; requestAnimationFrame(() => { sch = false; try { chrome(); } catch (e) {} }); })
+      .observe(document.getElementById('app') || document.body, {childList: true, subtree: true});
+    X_chrome = chrome;
+  })();
+
+  /* ---------- Impression d'un tableau : mode PDF = fichier créé et ouvert directement (couleurs TEKYA) ---------- */
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  function tableHTML(d) {
+    const rows = d.rows || [], n = (rows[0] || []).length, fs = n <= 12 ? 11 : n <= 20 ? 8.5 : 7;
+    const tr = (r, c) => '<tr' + (c ? ' class="' + c + '"' : '') + '>' + r.map(x => '<td>' + escH(x) + '</td>').join('') + '</tr>';
+    return '<!doctype html><html><head><meta charset="utf-8"><title>' + escH(d.fileName || d.title) + '</title><style>' +
+      '@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}html,body{margin:0;padding:0}' +
+      'body{font-family:Arial,Helvetica,"Liberation Sans",sans-serif;color:#1b2422;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'h3{margin:0 0 8px;padding:0 0 5px;font-size:14pt;color:#13625d;border-bottom:2.5px solid #13625d}' +
+      'table{border-collapse:collapse;width:100%;table-layout:auto}' +
+      'td{border:.3mm solid #9bb5b1;padding:2.2px 4px;text-align:center;font-size:' + fs + 'pt}' +
+      'thead td{background:#13625d;color:#fff;font-weight:700;border-color:#0d4743}' +
+      'tr.tot td{background:#dcebe8;color:#0d4743;font-weight:700}' +
+      'tbody tr:nth-child(even):not(.tot) td{background:#f3f8f7}' +
+      'tr{page-break-inside:avoid}thead{display:table-header-group}' +
+      '</style></head><body><h3>' + escH(d.title) + '</h3><table><thead>' + tr(rows[0] || []) + tr(rows[1] || []) + '</thead><tbody>' +
+      rows.slice(2).map((r, i) => tr(r, i === 0 ? 'tot' : '')).join('') + '</tbody></table></body></html>';
+  }
+  const safeName = s => String(s == null ? '' : s).replace(/[\\\/:*?"<>|]/g, '-').trim() || 'TABLEAU';
+
+  register('apiPrintPdf', async d => {
+    if (!d || d.mode !== 'pdf' || !N.isElectron) return origCall('apiPrintPdf', d);
+    const res = await N.pdf(tableHTML(d), 'TABLEAUX', safeName(d.fileName || d.title), {root: 'TABLEAUX', landscape: true});
+    return {url: res.url, path: res.path, name: res.name};
+  });
+
+  window.tekyaX = {tool: X_tool, toast: X_toast, chrome: X_chrome, N, key, uuid, getLib, setLib, projects, origCall, register, toInt};
 })();

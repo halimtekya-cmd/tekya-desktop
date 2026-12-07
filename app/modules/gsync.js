@@ -16,9 +16,6 @@
 
   const st = document.createElement('style');
   st.textContent = `
-#gsBox{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}
-#gsBox .gsl{font-size:12px;color:#6b7673;text-align:center}
-#gsBox .gsl.bad{color:#c0392b}#gsBox .gsl.ok{color:#13625d}
 #gsDlg{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;direction:ltr;text-align:left}
 #gsDlg .in{background:#fff;color:#1b2422;border-radius:12px;padding:18px;width:min(560px,92vw);font:14px/1.5 Arial,Helvetica,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #gsDlg h3{margin:0 0 10px;color:#13625d;font-size:17px}
@@ -56,7 +53,7 @@
   }
 
   /* ---------- envoi ---------- */
-  function status(t, cls) { const l = document.getElementById('gsMsg'); if (l) { l.textContent = t; l.className = 'gsl' + (cls ? ' ' + cls : ''); } }
+  function status(t, cls, ms) { if (X && X.toast) X.toast(t, cls, ms); else if (cls === 'bad') alert(t); }
   function lastTxt() { const c = cfg(); return 'Dernière mise à jour : ' + when(c.last) + (c.lastInfo ? ' · ' + c.lastInfo : ''); }
 
   async function run(force) {
@@ -70,7 +67,7 @@
     if (!db || !Array.isArray(db.data) || !db.data.length) { alert('Aucun projet à envoyer.'); return; }
     running = true;
     const btn = document.getElementById('gsBtn'); if (btn) btn.disabled = true;
-    status('Envoi en cours… (' + db.data.length + ' projets) — les feuilles modifiées sont régénérées, cela peut prendre quelques minutes.');
+    status('Envoi en cours… (' + db.data.length + ' projets) — cela peut prendre quelques minutes.', '', 0);
     try {
       const r = await NAT.gsync(c.url, c.token, {v: 1, data: db.data, fact: db.fact || []}, !!force);
       const info = r.rebuilt + ' feuille(s) régénérée(s)' + (r.remaining ? ', ' + r.remaining + ' restante(s)' : '');
@@ -107,25 +104,23 @@
     } catch (e) { status('Erreur restauration : ' + (e && e.message || e), 'bad'); }
   }
 
-  /* ---------- bouton sur la page d'accueil ---------- */
+  /* ---------- boutons dans la barre d'outils de l'en-tête (icônes) ---------- */
+  const IC = {
+    sync: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+    set: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    bk: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>',
+    rs: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v5l3 2"/></svg>'
+  };
   function inject() {
-    const w = window.__wm; if (!w || w.state.view !== 'home') return;
-    const host = document.querySelector('#app .pgrid'); if (!host || document.getElementById('gsBox')) return;
-    const box = document.createElement('div');
-    box.id = 'gsBox';
-    box.innerHTML = `<div style="display:flex;gap:8px"><button id="gsBtn" type="button" class="btn" style="display:flex;flex:1">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
-      ${w.state.lang === 'ar' ? 'تحديث Google Sheet' : 'Mettre à jour Google Sheet'}</button>
-      <button id="gsSet" type="button" class="btn" title="Réglages" style="flex:0 0 auto">⚙</button></div>
-      <div style="display:flex;gap:8px;margin-top:6px"><button id="gsBk" type="button" class="btn" style="display:flex;flex:1">${w.state.lang === 'ar' ? '💾 نسخة احتياطية' : '💾 Sauvegarde'}</button>
-      <button id="gsRs" type="button" class="btn" style="display:flex;flex:1">${w.state.lang === 'ar' ? '♻ استرجاع نسخة' : '♻ Restaurer'}</button></div>
-      <div id="gsMsg" class="gsl">${esc(lastTxt())}</div>`;
-    host.parentNode.insertBefore(box, host);
-    box.querySelector('#gsBtn').onclick = () => run(false);
-    box.querySelector('#gsSet').onclick = () => dialog(false);
-    box.querySelector('#gsBk').onclick = backup;
-    box.querySelector('#gsRs').onclick = restore;
-    if (running) { box.querySelector('#gsBtn').disabled = true; status('Envoi en cours…'); }
+    const w = window.__wm; if (!w || w.state.view !== 'home' || !X || !X.tool) return;
+    const ar = w.state.lang === 'ar';
+    const mk = (id, svg, title, ord, fn) => { const fresh = !document.getElementById(id), b = X.tool(id, svg, title, ord); if (b && fresh) b.onclick = fn; return b; };
+    const s = mk('gsBtn', IC.sync, (ar ? 'تحديث Google Sheet' : 'Mettre à jour Google Sheet') + '\n' + lastTxt(), 2, () => run(false));
+    mk('gsSet', IC.set, ar ? 'إعدادات' : 'Réglages', 3, () => dialog(false));
+    mk('gsBk', IC.bk, ar ? 'نسخة احتياطية' : 'Sauvegarde', 4, backup);
+    mk('gsRs', IC.rs, ar ? 'استرجاع نسخة' : 'Restaurer', 5, restore);
+    if (s) s.disabled = running;
+    if (X.chrome) X.chrome();
   }
   let sched = false;
   new MutationObserver(() => {
