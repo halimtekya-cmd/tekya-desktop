@@ -52,7 +52,7 @@ body{width:210mm;height:297mm;position:relative;font-family:Arial,Helvetica,'Lib
 .im img{max-width:38mm;max-height:29mm;object-fit:contain;display:block}
 .ft{margin-top:3mm;display:grid;grid-template-columns:repeat(3,1fr);column-gap:8mm;font-weight:700;text-align:center}
 .ft .dt{font-size:7pt;padding-bottom:1mm}
-.ft .sg{margin-top:0;padding-top:1mm;font-size:7.5pt;line-height:1.2;height:24mm;border-bottom:.45mm solid #000;display:flex;align-items:flex-start;justify-content:center}
+.ft .sg{margin-top:0;padding-top:1mm;font-size:7.5pt;line-height:1.2;height:22mm;display:flex;align-items:flex-start;justify-content:center}
 .ft .sp{height:2mm}
 </style></head><body><div class="pg">
 <div class="g hd"><div style="font-size:5.5pt">PROJET</div><div style="font-size:${fit(nm, 6.5, 6, 5.5, 56, 80)}pt;line-height:1.25">${esc(nm)}</div>
@@ -63,7 +63,6 @@ body{width:210mm;height:297mm;position:relative;font-family:Arial,Helvetica,'Lib
 ${rows.join('')}
 </div>
 <div class="ft">
-<div class="dt">SEVKİYAT TARİHİ</div><div class="dt">____/____</div><div class="dt">İMALAT TARİHİ</div>
 <div class="sg">FABRİKA<br>USTA BAŞI</div><div class="sg">TALEBİ ONAYLAYAN</div><div class="sg">TALEP EDEN</div>
 </div></div></body></html>`;
   }
