@@ -161,6 +161,17 @@ td select.inp{padding:7px 8px;text-align:center}
 td.rest{font-weight:800;color:var(--err)}
 td.okc{font-weight:800;color:var(--brand)}
 .tfix td:first-child,.tfix th:first-child{position:static}
+.tfix.cmdt td:first-child,.tfix.cmdt th:first-child{position:sticky;inset-inline-start:0;z-index:2;background:var(--surface);min-width:120px}
+.tfix.cmdt th:first-child{background:var(--surface2)}
+.tfix.cmdt td,.tfix.cmdt th{text-align:center;vertical-align:middle}
+.tfix.cmdt td:first-child{text-align:start}
+.cmdt input.num{width:72px;min-width:60px;padding:6px 4px}
+.cmdt .cr{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.cmdt .cr b{color:var(--brand)}
+.cmdt .cr.z b{color:var(--err)}
+.cmdt td.ctot{font-weight:800;color:var(--brand);font-size:16px}
+.cmdt .btn.sm{padding:4px 8px;font-size:12px;margin-top:6px}
+.cmdt .lg{display:block;font-size:11px;color:var(--err);margin-top:2px}
 .typebox{margin-top:16px}
 
 /* ELEMENT : liste des éléments */
@@ -2036,9 +2047,9 @@ const I18N = {
     sitT:'الوضع الحالي', allBlocs:'كل العمارات', blocsSum:'ملخص العمارات', hist:'آخر العمليات', histEmpty:'لا توجد عمليات بعد.',
     rDelConfirm:'حذف هذه العملية؟', rDel:'حذف', rDate:'التاريخ', backHome:'رجوع',
     cmdBtn:'طلب', ordersBtn:'الطلبات', cmdT:'طلب جديد (Commande)',
-    cmdSub:'اختر التاريخ والبلوكات (يمكن تحديد عدة بلوكات معاً) ثم أدخل كمية كل عنصر؛ الكمية المدخلة هي الكمية الإجمالية للطلب. الحد الأقصى 5 عناصر.',
+    cmdSub:'اختر التاريخ ثم أدخل في كل خلية (عنصر × بلوك) الكمية المطلوبة؛ المجموع هو كمية العنصر في الطلب. تحت كل خلية المتبقي = PROPOSER − ما طُلب سابقاً. الحد الأقصى 5 عناصر.',
     cDate:'التاريخ', cBlocs:'البلوكات', cAll:'تحديد الكل', cNone:'إلغاء التحديد', cItems:'العناصر وكمياتها',
-    cCount:'{n} / 5 عناصر', cMax:'لا يمكن طلب أكثر من 5 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', cNeedBloc:'اختر بلوكاً واحداً على الأقل.',
+    cCount:'{n} / 5 عناصر', cMax:'لا يمكن طلب أكثر من 5 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', cRest:'المتبقي', cTot:'المجموع', cFill:'املأ المتبقي', cLegacy:'طلبات قديمة بلا تفصيل: {n}', cLoadErr:'تعذر تحميل الكميات المتبقية', cNeedBloc:'اختر بلوكاً واحداً على الأقل.',
     cNeedItem:'أدخل كمية عنصر واحد على الأقل.', cNeedDate:'اختر التاريخ.', cSend:'إدخال', cSending:'جارٍ إنشاء الطلب…',
     cOk:'تم إنشاء الطلب وحفظه (PDF)', cErr:'تعذّر إنشاء الطلب', cPicPh:'رقم الصورة (SCHEMA)',
     ordT:'الطلبات المحفوظة', ordEmpty:'لا توجد طلبات محفوظة.', ordOpen:'فتح / طباعة', ordDelConfirm:'حذف هذا الطلب (PDF)؟',
@@ -2096,9 +2107,9 @@ elemBtn:'ELEMENT', elT:'العناصر', elSub:'اضغط على عنصر لعر�
     sitT:'Situation', allBlocs:'Tous les blocs', blocsSum:'Récapitulatif par bloc', hist:'Dernières opérations', histEmpty:"Aucune opération pour l'instant.",
     rDelConfirm:'Supprimer cette opération ?', rDel:'Supprimer', rDate:'Date', backHome:'Retour',
     cmdBtn:'Commande', ordersBtn:'Commandes', cmdT:'Nouvelle commande',
-    cmdSub:'Choisissez la date et les blocs (plusieurs blocs possibles), puis saisissez la quantité de chaque élément ; la quantité saisie est la quantité totale de la commande. Maximum 5 éléments.',
+    cmdSub:'Choisissez la date, puis saisissez la quantité dans chaque case (élément × bloc) ; le total est la quantité de l\'élément dans la commande. Sous chaque case : reste = PROPOSER − déjà commandé. Maximum 5 éléments.',
     cDate:'Date', cBlocs:'Blocs', cAll:'Tout sélectionner', cNone:'Tout désélectionner', cItems:'Éléments et quantités',
-    cCount:'{n} / 5 éléments', cMax:'Maximum 5 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', cNeedBloc:'Sélectionnez au moins un bloc.',
+    cCount:'{n} / 5 éléments', cMax:'Maximum 5 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', cRest:'Reste', cTot:'Total', cFill:'Remplir le reste', cLegacy:'Anciennes commandes sans détail : {n}', cLoadErr:'Impossible de charger les quantités restantes', cNeedBloc:'Sélectionnez au moins un bloc.',
     cNeedItem:'Saisissez la quantité d\'au moins un élément.', cNeedDate:'Choisissez la date.', cSend:'Valider', cSending:'Création de la commande…',
     cOk:'Commande créée et enregistrée (PDF)', cErr:'Échec de la création de la commande', cPicPh:'N° image (SCHEMA)',
     ordT:'Commandes enregistrées', ordEmpty:'Aucune commande enregistrée.', ordOpen:'Ouvrir / Imprimer', ordDelConfirm:'Supprimer cette commande (PDF) ?',
@@ -2788,67 +2799,94 @@ async function delReal(k) {
 
 /* ---------- commande ---------- */
 const todayISO = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
-const cmdCount = () => state.cm ? state.cm.q.filter(v => toInt(v) > 0).length : 0;
 const fmtD = d => { const m = String(d || '').split('-'); return m.length === 3 ? m[2] + '/' + m[1] + '/' + m[0] : esc(d); };
-
-const cmdMax = (p, i, blocs) => Math.floor(blocs.reduce((a, b) => a + bTot(p, p.blocs[b], i), 0) + 1e-9);
-
-function cmdClamp() {
-  const p = realProject(), C = state.cm; if (!p || !C) return;
-  C.q = C.q.map((v, i) => { const mx = cmdMax(p, i, C.blocs); return toInt(v) > mx ? (mx > 0 ? String(mx) : '') : v; });
-}
+/* Commande : grille éléments × blocs. C.qb[i][b] = quantité saisie ; C.rem = réponse de apiOrderRemaining (PROPOSER − déjà commandé) */
+const cmdCell = (C, i, b) => toInt(C.qb[i] && C.qb[i][b]);
+const cmdSum = (C, i) => { let n = 0; Object.keys(C.qb[i] || {}).forEach(b => { n += toInt(C.qb[i][b]); }); return n; };
+const cmdCount = () => { const C = state.cm; if (!C) return 0; let n = 0; Object.keys(C.qb).forEach(i => { if (cmdSum(C, i) > 0) n++; }); return n; };
+const cmdRoom = (C, i, b) => { const r = C.rem && C.rem[i] && C.rem[i].blocs[b]; return !r || r.remaining == null ? Infinity : r.remaining; };
+const cmdRowRoom = (C, i) => { const r = C.rem && C.rem[i]; return !r || r.remaining == null ? Infinity : r.remaining; };
+/* plafond d'une case = reste du bloc, et reste total de l'élément moins ce qui est déjà saisi dans les autres blocs */
+const cmdCap = (C, i, b) => Math.max(0, Math.min(cmdRoom(C, i, b), cmdRowRoom(C, i) - (cmdSum(C, i) - cmdCell(C, i, b))));
+const fmtN = n => n === Infinity ? '∞' : n;
+const cmdLocked = (C, i, b) => cmdRoom(C, i, b) <= 0 || cmdRowRoom(C, i) <= 0;
 
 function cmdHTML() {
   const p = realProject(), C = state.cm;
   if (!p || !C) return `<div class="card empty"><button class="btn primary" data-act="home">${t('backHome')}</button></div>`;
+  const head = `<div class="wtitle">
+      <button class="btn sm" data-act="home">${ico(IC.back, 'flip')} ${t('backHome')}</button>
+      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div></div>`;
+  if (C.loading || !C.rem) return head + `<section class="card"><h2>${t('cmdT')}</h2><div class="empty"><div class="spin"></div><p class="sub">${t('loading')}</p></div></section>`;
   const nb = NB(p), ni = NI(p), full = cmdCount() >= 5;
-  const blocs = Array.from({length:nb}, (_, b) => `<label class="tile ${C.blocs.includes(b) ? 'done' : ''}" style="display:block"><input type="checkbox" data-cf="bloc" data-b="${b}" ${C.blocs.includes(b) ? 'checked' : ''}> Bloc ${b + 1}</label>`).join('');
+  const th = Array.from({length:nb}, (_, b) => `<th>Bloc ${b + 1}</th>`).join('');
   let rows = '';
   for (let i = 0; i < ni; i++) {
-    const q = C.q[i] || '';
-    rows += `<tr><td dir="auto">${elLabel(p, i)}</td><td><input class="inp num" data-cf="q" data-i="${i}" inputmode="numeric" value="${esc(q)}" placeholder="0" autocomplete="off" ${full && !toInt(q) ? 'disabled' : ''}> <span class="sub" style="font-size:12px">${t('cMaxQ')} : <b data-cmax="${i}">${cmdMax(p, i, C.blocs)}</b></span></td></tr>`;
+    const R = C.rem[i], sum = cmdSum(C, i);
+    let cells = '';
+    for (let b = 0; b < nb; b++) {
+      const room = cmdRoom(C, i, b), v = cmdCell(C, i, b);
+      cells += `<td><input class="inp num" data-cf="qc" data-i="${i}" data-b="${b}" inputmode="numeric" value="${v ? v : ''}" placeholder="0" autocomplete="off" ${(cmdLocked(C, i, b) && !v) || (full && !sum) ? 'disabled' : ''}>
+        <span class="cr ${room <= 0 ? 'z' : ''}">${t('cRest')} : <b>${fmtN(room)}</b></span></td>`;
+    }
+    const lg = R && R.legacy ? `<span class="lg">${t('cLegacy', {n:R.legacy})}</span>` : '';
+    rows += `<tr><td dir="auto">${elLabel(p, i)}${lg}<br><button class="btn sm" type="button" data-act="cmdfill" data-i="${i}" ${full && !sum ? 'disabled' : ''}>${t('cFill')}</button></td>${cells}<td class="ctot" data-ctot="${i}">${sum || ''}</td></tr>`;
   }
-  return `<div class="wtitle">
-      <button class="btn sm" data-act="home">${ico(IC.back, 'flip')} ${t('backHome')}</button>
-      <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div></div>
+  return head + `
     <section class="card"><h2>${t('cmdT')}</h2><p class="sub">${t('cmdSub')}</p>
       <label class="field" style="max-width:260px"><span>${t('cDate')}</span><input class="inp" type="date" data-cf="date" value="${esc(C.d)}"></label>
-      <div class="sec-t">${t('cBlocs')}</div>
-      <div class="fillrow"><button class="btn sm" data-act="cmdall">${t('cAll')}</button><button class="btn sm" data-act="cmdnone">${t('cNone')}</button></div>
-      <div class="blocs">${blocs}</div>
       <div class="sec-t">${t('cItems')} <span class="chip" id="cCount">${t('cCount', {n:cmdCount()})}</span></div>
-      <div class="tw"><table class="tfix"><thead><tr><th>${t('colEl')}</th><th>${t('rQty')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tw"><table class="tfix cmdt"><thead><tr><th>${t('colEl')}</th>${th}<th>${t('cTot')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="actions" style="justify-content:flex-end"><button class="btn primary" data-act="sendcmd">${ico(IC.check)} ${t('cSend')}</button></div></section>`;
 }
 function cmdRefresh() {
+  const C = state.cm; if (!C || !C.rem) return;
   const n = cmdCount(), full = n >= 5;
-  document.querySelectorAll('[data-cf=q]').forEach(el => { el.disabled = full && !toInt(el.value); });
+  document.querySelectorAll('[data-cf=qc]').forEach(el => {
+    const i = +el.dataset.i, b = +el.dataset.b;
+    el.disabled = !toInt(el.value) && (cmdLocked(C, i, b) || (full && !cmdSum(C, i)));
+  });
+  document.querySelectorAll('[data-act=cmdfill]').forEach(el => { el.disabled = full && !cmdSum(C, +el.dataset.i); });
+  document.querySelectorAll('[data-ctot]').forEach(el => { el.textContent = cmdSum(C, +el.dataset.ctot) || ''; });
   const c = $('#cCount'); if (c) c.textContent = t('cCount', {n});
+}
+/* charge PROPOSER − déjà commandé pour chaque élément et bloc, puis affiche la grille */
+async function cmdLoad(C, id) {
+  try {
+    const r = await api.call('apiOrderRemaining', id);
+    if (state.cm !== C) return;
+    C.rem = r || []; C.loading = false; render();
+  } catch (e) {
+    if (state.cm !== C) return;
+    toast(t('cLoadErr') + ' : ' + e.message, 'err');
+    state.cm = null; state.view = 'orders'; loadOrders();
+  }
+}
+/* remplit chaque case avec son reste (dans la limite du reste total de l'élément) */
+function cmdFill(i) {
+  const p = realProject(), C = state.cm; if (!p || !C || !C.rem) return;
+  const prev = C.qb[i]; C.qb[i] = {};
+  let left = cmdRowRoom(C, i);
+  for (let b = 0; b < NB(p); b++) {
+    const v = Math.min(cmdRoom(C, i, b), left);
+    if (v === Infinity) continue;
+    if (v > 0) { C.qb[i][b] = v; left -= v; }
+  }
+  if (cmdCount() > 5) { C.qb[i] = prev || {}; toast(t('cMax'), 'err'); return; }
+  const y = window.scrollY; render(); window.scrollTo({top:y});
 }
 function onCmdField(e) {
   const el = e.target, f = el.dataset && el.dataset.cf, C = state.cm; if (!f || !C) return;
   if (f === 'date') { C.d = el.value; return; }
-  if (f === 'bloc') {
-    if (e.type !== 'change') return;
-    const b = +el.dataset.b;
-    C.blocs = el.checked ? C.blocs.concat(b).sort((x, y) => x - y) : C.blocs.filter(x => x !== b);
-    el.closest('.tile').classList.toggle('done', el.checked);
-    const pp = realProject();
-    document.querySelectorAll('[data-cf=q]').forEach(inp => {
-      const i = +inp.dataset.i, mx = cmdMax(pp, i, C.blocs);
-      const lb = document.querySelector('[data-cmax="' + i + '"]'); if (lb) lb.textContent = mx;
-      if (toInt(inp.value) > mx) { C.q[i] = mx > 0 ? String(mx) : ''; inp.value = C.q[i]; }
-    });
-    cmdRefresh(); return;
-  }
-  if (f === 'q') {
-    if (e.type !== 'input') return;
-    const i = +el.dataset.i, mx = cmdMax(realProject(), i, C.blocs);
+  if (f === 'qc') {
+    if (e.type !== 'input' || !C.rem) return;
+    const i = +el.dataset.i, b = +el.dataset.b, cap = cmdCap(C, i, b);
     let v = clean(el.value, 999999);
-    if (toInt(v) > mx) { v = mx > 0 ? String(mx) : ''; toast(t('cOver', {m:mx}), 'err'); }
+    if (toInt(v) > cap) { v = cap > 0 ? String(cap) : ''; toast(t('cOver', {m:cap}), 'err'); }
     if (v !== el.value) el.value = v;
-    const prev = C.q[i]; C.q[i] = v;
-    if (cmdCount() > 5) { C.q[i] = prev || ''; el.value = C.q[i]; toast(t('cMax'), 'err'); }
+    C.qb[i] = C.qb[i] || {};
+    const prev = C.qb[i][b]; C.qb[i][b] = v;
+    if (cmdCount() > 5) { C.qb[i][b] = prev || ''; el.value = C.qb[i][b]; toast(t('cMax'), 'err'); }
     cmdRefresh();
   }
 }
@@ -2856,18 +2894,24 @@ document.addEventListener('input', onCmdField);
 document.addEventListener('change', onCmdField);
 
 async function sendCmd() {
-  const p = realProject(), C = state.cm; if (!p || !C || state.saving) return;
+  const p = realProject(), C = state.cm; if (!p || !C || !C.rem || state.saving) return;
   if (!C.d) { toast(t('cNeedDate'), 'err'); return; }
-  if (!C.blocs.length) { toast(t('cNeedBloc'), 'err'); return; }
-  const items = []; C.q.forEach((v, i) => { if (toInt(v) > 0) items.push({i, q:toInt(v)}); });
+  const items = [];
+  for (let i = 0; i < NI(p); i++) {
+    const qb = {};
+    for (let b = 0; b < NB(p); b++) { const v = cmdCell(C, i, b); if (v > 0) qb[b] = v; }
+    if (!Object.keys(qb).length) continue;
+    for (const b of Object.keys(qb)) { if (qb[b] > cmdRoom(C, i, +b)) { toast(t('cOver', {m:cmdRoom(C, i, +b)}), 'err'); return; } }
+    if (cmdSum(C, i) > cmdRowRoom(C, i)) { toast(t('cOver', {m:cmdRowRoom(C, i)}), 'err'); return; }
+    items.push({i, qb});
+  }
   if (!items.length) { toast(t('cNeedItem'), 'err'); return; }
-  for (const x of items) { const mx = cmdMax(p, x.i, C.blocs); if (x.q > mx) { toast(t('cOver', {m:mx}), 'err'); return; } }
   if (items.length > 5) { toast(t('cMax'), 'err'); return; }
   state.saving = true;
   const btn = document.querySelector('[data-act=sendcmd]'); if (btn) btn.disabled = true;
   toast(t('cSending'));
   try {
-    await api.call('apiCreateOrder', p.id, {date:C.d, blocs:C.blocs, items});
+    await api.call('apiCreateOrder', p.id, {date:C.d, items});
     toast(t('cOk')); state.cm = null; state.view = 'orders'; state.saving = false; await loadOrders();
   } catch (e) { toast(t('cErr') + ' : ' + e.message, 'err'); if (btn) btn.disabled = false; }
   finally { state.saving = false; }
@@ -3531,14 +3575,13 @@ document.addEventListener('click', e => {
     case 'closemodal': state.pm = null; renderModal(); break;
     case 'doprint': doPrint(); break;
     case 'cmd':
-      state.rid = el.dataset.id; state.cm = {d:todayISO(), blocs:[], q:[]}; state.view = 'cmd'; render(); window.scrollTo({top:0});
+      state.rid = el.dataset.id; { const C = state.cm = {d:todayISO(), qb:{}, rem:null, loading:true}; state.view = 'cmd'; render(); window.scrollTo({top:0}); cmdLoad(C, state.rid); }
       break;
+    case 'cmdfill': cmdFill(+el.dataset.i); break;
     case 'orders':
       state.rid = el.dataset.id; state.view = 'orders'; state.orders = []; loadOrders(); window.scrollTo({top:0});
       break;
     case 'sendcmd': sendCmd(); break;
-    case 'cmdall': if (state.cm) { const y = window.scrollY; state.cm.blocs = Array.from({length:NB(realProject())}, (_, b) => b); cmdClamp(); render(); window.scrollTo({top:y}); } break;
-    case 'cmdnone': if (state.cm) { const y = window.scrollY; state.cm.blocs = []; cmdClamp(); render(); window.scrollTo({top:y}); } break;
     case 'delorder':
       if (confirm(t('ordDelConfirm'))) {
         api.call('apiDeleteOrder', el.dataset.id).then(loadOrders).catch(err => toast(t('cErr') + ' : ' + err.message, 'err'));
