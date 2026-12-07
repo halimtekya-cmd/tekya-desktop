@@ -662,11 +662,10 @@ function makePdf() {
 /* ---------- bouton injecté dans la page du projet (aucune modification d'Index.html) ---------- */
 function injectHome() {
   var w = W(); if (!w || w.state.view !== 'home' || !w.state.projects.length) return;
-  var host = document.querySelector('#app .pgrid'); if (!host || document.getElementById('rpGBtn')) return;
-  var b = document.createElement('button');
-  b.id = 'rpGBtn'; b.type = 'button'; b.className = 'btn'; b.setAttribute('data-rpg', '1'); b.style.cssText = 'display:flex;width:100%;margin:0 0 10px';
-  b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg> ' + (w.state.lang === 'ar' ? 'تقرير شامل' : 'Rapport global');
-  host.parentNode.insertBefore(b, host);
+  var X = window.tekyaX; if (!X || !X.tool) return;
+  var b = X.tool('rpGBtn', '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg>',
+    w.state.lang === 'ar' ? 'تقرير شامل' : 'Rapport global', 1);
+  if (b) { b.setAttribute('data-rpg', '1'); if (X.chrome) X.chrome(); }
 }
 function inject() {
   injectHome();
