@@ -2095,7 +2095,7 @@ const I18N = {
     cmdBtn:'طلب', ordersBtn:'الطلبات', cmdT:'طلب جديد (Commande)',
     cmdSub:'اختر التاريخ ثم أدخل في كل خلية (عنصر × بلوك) الكمية المطلوبة؛ المجموع هو كمية العنصر في الطلب. تحت كل خلية المتبقي = PROPOSER − ما طُلب سابقاً. الحد الأقصى 5 عناصر.',
     cDate:'التاريخ', cBlocs:'البلوكات', cAll:'تحديد الكل', cNone:'إلغاء التحديد', cItems:'العناصر وكمياتها',
-    cCount:'{n} / 5 عناصر', cMax:'لا يمكن طلب أكثر من 5 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', vwBtn:'عرض الجداول', vwProg:'التقدم', vwNoImg:'لا توجد صورة', cRest:'المتبقي', cTot:'المجموع', cFill:'املأ المتبقي', cLegacy:'طلبات قديمة بلا تفصيل: {n}', cLoadErr:'تعذر تحميل الكميات المتبقية', cNeedBloc:'اختر بلوكاً واحداً على الأقل.',
+    cCount:'{n} / 6 عناصر', cMax:'لا يمكن طلب أكثر من 6 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', vwBtn:'عرض الجداول', vwProg:'التقدم', vwNoImg:'لا توجد صورة', cRest:'المتبقي', cTot:'المجموع', cFill:'املأ المتبقي', cLegacy:'طلبات قديمة بلا تفصيل: {n}', cLoadErr:'تعذر تحميل الكميات المتبقية', cNeedBloc:'اختر بلوكاً واحداً على الأقل.',
     cNeedItem:'أدخل كمية عنصر واحد على الأقل.', cNeedDate:'اختر التاريخ.', cSend:'إدخال', cSending:'جارٍ إنشاء الطلب…',
     cOk:'تم إنشاء الطلب وحفظه (PDF)', cErr:'تعذّر إنشاء الطلب', cPicPh:'رقم الصورة (SCHEMA)',
     ordT:'الطلبات المحفوظة', ordEmpty:'لا توجد طلبات محفوظة.', ordOpen:'فتح / طباعة', ordDelConfirm:'حذف هذا الطلب (PDF)؟',
@@ -2155,7 +2155,7 @@ elemBtn:'ELEMENT', elT:'العناصر', elSub:'اضغط على عنصر لعر�
     cmdBtn:'Commande', ordersBtn:'Commandes', cmdT:'Nouvelle commande',
     cmdSub:'Choisissez la date, puis saisissez la quantité dans chaque case (élément × bloc) ; le total est la quantité de l\'élément dans la commande. Sous chaque case : reste = PROPOSER − déjà commandé. Maximum 5 éléments.',
     cDate:'Date', cBlocs:'Blocs', cAll:'Tout sélectionner', cNone:'Tout désélectionner', cItems:'Éléments et quantités',
-    cCount:'{n} / 5 éléments', cMax:'Maximum 5 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', vwBtn:'Tableaux', vwProg:'Avancement', vwNoImg:'Pas d\'image', cRest:'Reste', cTot:'Total', cFill:'Remplir le reste', cLegacy:'Anciennes commandes sans détail : {n}', cLoadErr:'Impossible de charger les quantités restantes', cNeedBloc:'Sélectionnez au moins un bloc.',
+    cCount:'{n} / 6 éléments', cMax:'Maximum 6 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', vwBtn:'Tableaux', vwProg:'Avancement', vwNoImg:'Pas d\'image', cRest:'Reste', cTot:'Total', cFill:'Remplir le reste', cLegacy:'Anciennes commandes sans détail : {n}', cLoadErr:'Impossible de charger les quantités restantes', cNeedBloc:'Sélectionnez au moins un bloc.',
     cNeedItem:'Saisissez la quantité d\'au moins un élément.', cNeedDate:'Choisissez la date.', cSend:'Valider', cSending:'Création de la commande…',
     cOk:'Commande créée et enregistrée (PDF)', cErr:'Échec de la création de la commande', cPicPh:'N° image (SCHEMA)',
     ordT:'Commandes enregistrées', ordEmpty:'Aucune commande enregistrée.', ordOpen:'Ouvrir / Imprimer', ordDelConfirm:'Supprimer cette commande (PDF) ?',
@@ -2864,7 +2864,7 @@ function cmdHTML() {
       <button class="btn sm" data-act="home">${ico(IC.back, 'flip')} ${t('backHome')}</button>
       <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div><button class="btn sm" type="button" data-act="vw" data-id="${esc(p.id)}" style="margin-inline-start:auto">${ico(IC.sheet)} ${t('vwBtn')}</button></div>`;
   if (C.loading || !C.rem) return head + `<section class="card"><h2>${t('cmdT')}</h2><div class="empty"><div class="spin"></div><p class="sub">${t('loading')}</p></div></section>`;
-  const nb = NB(p), ni = NI(p), full = cmdCount() >= 5;
+  const nb = NB(p), ni = NI(p), full = cmdCount() >= 6;
   const th = Array.from({length:nb}, (_, b) => `<th>Bloc ${b + 1}</th>`).join('');
   let rows = '';
   for (let i = 0; i < ni; i++) {
@@ -2887,7 +2887,7 @@ function cmdHTML() {
 }
 function cmdRefresh() {
   const C = state.cm; if (!C || !C.rem) return;
-  const n = cmdCount(), full = n >= 5;
+  const n = cmdCount(), full = n >= 6;
   document.querySelectorAll('[data-cf=qc]').forEach(el => {
     const i = +el.dataset.i, b = +el.dataset.b;
     el.disabled = !toInt(el.value) && (cmdLocked(C, i, b) || (full && !cmdSum(C, i)));
@@ -2918,7 +2918,7 @@ function cmdFill(i) {
     if (v === Infinity) continue;
     if (v > 0) { C.qb[i][b] = v; left -= v; }
   }
-  if (cmdCount() > 5) { C.qb[i] = prev || {}; toast(t('cMax'), 'err'); return; }
+  if (cmdCount() > 6) { C.qb[i] = prev || {}; toast(t('cMax'), 'err'); return; }
   const y = window.scrollY; render(); window.scrollTo({top:y});
 }
 function onCmdField(e) {
@@ -2932,7 +2932,7 @@ function onCmdField(e) {
     if (v !== el.value) el.value = v;
     C.qb[i] = C.qb[i] || {};
     const prev = C.qb[i][b]; C.qb[i][b] = v;
-    if (cmdCount() > 5) { C.qb[i][b] = prev || ''; el.value = C.qb[i][b]; toast(t('cMax'), 'err'); }
+    if (cmdCount() > 6) { C.qb[i][b] = prev || ''; el.value = C.qb[i][b]; toast(t('cMax'), 'err'); }
     cmdRefresh();
   }
 }
@@ -2952,7 +2952,7 @@ async function sendCmd() {
     items.push({i, qb});
   }
   if (!items.length) { toast(t('cNeedItem'), 'err'); return; }
-  if (items.length > 5) { toast(t('cMax'), 'err'); return; }
+  if (items.length > 6) { toast(t('cMax'), 'err'); return; }
   state.saving = true;
   const btn = document.querySelector('[data-act=sendcmd]'); if (btn) btn.disabled = true;
   toast(t('cSending'));
