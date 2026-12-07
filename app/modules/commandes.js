@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const X = window.tekyaX; if (!X) return;
-  const MAX_ITEMS = 5;
+  const MAX_ITEMS = 6;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const dimTxt = v => String(v || '').toUpperCase().replace(/[×*]/g, 'X').replace(/\s+/g, '');
   const r2 = x => Math.round(x * 100) / 100;
@@ -44,17 +44,16 @@ body{width:210mm;height:297mm;position:relative;font-family:Arial,Helvetica,'Lib
 .bd{height:13.1mm;background:#9dc3e6;border-bottom:.3mm solid #000}
 .bd>div{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:5.5pt;line-height:1.25;border-left:.2mm solid #fff}
 .bd>div:first-child{border-left:0}
-.r{height:35.17mm;border-bottom:.15mm solid #7f7f7f}
+.r{height:32.6mm;border-bottom:.15mm solid #7f7f7f}
 .r>.c{border-left:.15mm solid #7f7f7f;display:flex;align-items:center;justify-content:center;text-align:center;padding:1mm;overflow:hidden}
 .r>.c:first-child{border-left:0}
 .b{font-weight:700}
 .im{padding:1.5mm!important}
-.im img{max-width:38mm;max-height:32mm;object-fit:contain;display:block}
-.fr{grid-template-columns:15.7mm 64mm 35.6mm 62.5mm}
-.f1{height:3mm}.f2{height:25.4mm}.f3{height:4.6mm}.f4{height:34mm}
-.fr>div{border-top:.15mm solid #7f7f7f;border-left:.15mm solid #7f7f7f;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:5.5pt;line-height:1.15}
-.fr>.n{grid-row:span 4;border-left:0;border-top:.15mm solid #7f7f7f}
-.fr>div.f1,.fr>div.f3{align-self:stretch}
+.im img{max-width:38mm;max-height:29mm;object-fit:contain;display:block}
+.ft{margin-top:3mm;display:grid;grid-template-columns:repeat(3,1fr);column-gap:8mm;font-weight:700;text-align:center}
+.ft .dt{font-size:7pt;padding-bottom:1mm}
+.ft .sg{margin-top:0;padding-top:1mm;font-size:7.5pt;line-height:1.2;height:24mm;border-bottom:.45mm solid #000;display:flex;align-items:flex-start;justify-content:center}
+.ft .sp{height:2mm}
 </style></head><body><div class="pg">
 <div class="g hd"><div style="font-size:5.5pt">PROJET</div><div style="font-size:${fit(nm, 6.5, 6, 5.5, 56, 80)}pt;line-height:1.25">${esc(nm)}</div>
 <div style="font-size:12pt">${esc(c.code)}</div><div style="font-size:12pt">${esc(c.blocTxt)}</div><div style="font-size:7pt">CODE</div><div style="font-size:${fit(c.orderCode, 12, 10.5, 9, 14, 18)}pt">${esc(c.orderCode)}</div></div>
@@ -62,12 +61,11 @@ body{width:210mm;height:297mm;position:relative;font-family:Arial,Helvetica,'Lib
 <div class="g t"><div class="ttl">BON DE COMMANDE (ŞANTİYE TALEP FORMU)</div><div class="dl">DATE</div><div class="dv">${esc(c.dateTxt)}</div></div>
 <div class="g bd"><div>No</div><div>DOĞRAMA ŞEKLİ /SCHEMA</div><div>PROJE ÖLÇÜSÜ</div><div>ÖLÇÜ/ MESURES</div><div>TALEP MİKTARI<br>/QUANTITÉ DEMANDÉE</div><div>TALEP MİKTARI</div></div>
 ${rows.join('')}
-<div class="g fr" style="grid-template-rows:2.54mm 25.4mm 4.6mm 34.2mm">
-<div class="n"></div><div class="f1">SEVKİYAT TARİHİ</div><div class="f1">____/____</div><div class="f1">İMALAT TARİHİ</div>
-<div style="grid-column:2/3"></div><div></div><div></div>
-<div>FABRİKA<br>USTA BAŞI</div><div>TALEBİ ONAYLAYAN</div><div>TALEP EDEN</div>
-<div></div><div></div><div></div>
-</div></div></div></body></html>`;
+</div>
+<div class="ft">
+<div class="dt">SEVKİYAT TARİHİ</div><div class="dt">____/____</div><div class="dt">İMALAT TARİHİ</div>
+<div class="sg">FABRİKA<br>USTA BAŞI</div><div class="sg">TALEBİ ONAYLAYAN</div><div class="sg">TALEP EDEN</div>
+</div></div></body></html>`;
   }
 
   /* ---------- API : création / liste / suppression ---------- */
