@@ -44,13 +44,18 @@
 #lv-root th,#lv-root td{border:1px solid #d5dcee;padding:5px 7px;text-align:center}
 #lv-root th{background:#112756;color:#fff;font-size:12px}
 #lv-root td.l{text-align:left}
+#lv-root th:first-child,#lv-root td:first-child{position:static;inset-inline-start:auto;z-index:auto;min-width:0;font-weight:400;text-align:center;background:#fff;color:#1b2422}
+#lv-root th:first-child{background:#112756;color:#fff;font-weight:700}
+#lv-root td.l:first-child{text-align:left}
+#lv-root td.cd{font-weight:800;color:#112756;white-space:nowrap}
+#lv-root input,#lv-root select{color:#1b2422}
 #lv-root .msg{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#e4f4e8;color:#17602b;font-weight:700}
 #lv-root .msg.bad{background:#fbe3df;color:#a3281c}
-#lv-root .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-#lv-root .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:14px;background:#f1f4fb;border:2px solid #d5dcee;color:#112756;text-align:center}
-#lv-root .tile svg{width:44px;height:44px;stroke:#112756;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#lv-root .tile .nm{font-weight:800;font-size:13px;word-break:break-word}
-#lv-root .tile .bd{border-radius:20px;padding:2px 9px;font-size:12px;font-weight:800;background:#e4f4e8;color:#17602b}
+#lv-root .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#lv-root .tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 6px;border-radius:10px;background:#f1f4fb;border:2px solid #d5dcee;color:#112756;text-align:center}
+#lv-root .tile svg{width:20px;height:20px;stroke:#112756;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#lv-root .tile .nm{font-weight:800;font-size:12px;word-break:break-word}
+#lv-root .tile .bd{border-radius:20px;padding:1px 7px;font-size:11px;font-weight:800;background:#e4f4e8;color:#17602b}
 #lv-root .tile.rest{border-color:#e6b24c;background:#fffaf0}#lv-root .tile.rest .bd{background:#fff3d6;color:#9a6200}
 #lv-root .tile.exc{border-color:#d9605a;background:#fff6f5}#lv-root .tile.exc .bd{background:#fbe3df;color:#a3281c}
 #lv-root .tile.none{opacity:.75}#lv-root .tile.none .bd{background:#e3e8f4;color:#4a5a86}
@@ -122,16 +127,37 @@
     let h = '';
     if (m.hit.length) h += '<div class="sub">' + m.hit.map(r => '<span class="tag hit">Bon ' + esc(r.no) + ' · ' + dmy(r.date) + '</span><span class="sub">' +
       (r.lines || []).map(l => esc(S.p.items[l.i] || '?') + ' × ' + l.q).join(' ; ') + '</span>').join('<br>') + '</div>';
+    let tc = 0, tr = 0, tre = 0, tx = 0;
+    m.els.forEach(i => { const t = stat(m.O[i] || 0, m.R.tot[i] || 0); tc += t.c; tr += t.r; tre += t.rest; tx += t.exc; });
+    h += '<div class="nums" style="margin-bottom:10px"><div><b>' + tc + '</b><span>Commandé</span></div><div class="ok"><b>' + tr + '</b><span>Reçu</span></div>' +
+      '<div class="rest"><b>' + tre + '</b><span>Reste à recevoir</span></div><div class="exc"><b>' + tx + '</b><span>Excès</span></div></div>';
     h += '<div class="tiles">' + m.els.map(i => {
       const s = stat(m.O[i] || 0, m.R.tot[i] || 0), nm = S.p.items[i];
       const cls = s.exc ? 'exc' : (s.rest ? 'rest' : (s.c ? '' : 'none'));
       const bd = s.exc ? 'Excès +' + s.exc : (s.rest ? 'Reste ' + s.rest : (s.c ? '✓ Complet' : '—'));
       return '<button class="tile ' + cls + '" data-lv="open" data-i="' + i + '">' + (isDoor(nm) ? ICON_D : ICON_W) +
-        '<span class="nm">' + esc(nm) + '</span><span class="bd">' + bd + '</span><span class="sub" style="margin:0">' + s.r + ' / ' + s.c + '</span></button>';
+        '<span class="nm">' + esc(nm) + '</span><span class="bd">' + bd + '</span><span class="sub" style="margin:0;font-size:11px">' + s.r + ' / ' + s.c + '</span></button>';
     }).join('') + '</div>';
     return h;
   }
 
+  function ordersDetail(i, total) {
+    const rows = [];
+    ordersOf(S.pid).forEach(r => {
+      ((r.spec || {}).items || []).forEach(x => {
+        if (+x.i !== +i) return;
+        let q = 0, blocs = '';
+        if (x.qb && typeof x.qb === 'object') {
+          const ks = Object.keys(x.qb).filter(b => (parseInt(x.qb[b], 10) || 0) > 0);
+          ks.forEach(b => { q += parseInt(x.qb[b], 10) || 0; });
+          blocs = ks.map(b => 'Bloc ' + (isNaN(+b) ? esc(b) : (+b + 1)) + ' : ' + (parseInt(x.qb[b], 10) || 0)).join(' ; ');
+        } else q = parseInt(x.q, 10) || 0;
+        if (q) rows.push('<tr><td>' + esc(r.name || r.code || '') + '</td><td>' + dmy(String(r.date || '').slice(0, 10)) + '</td><td>' + q + '</td><td class="l">' + (blocs || '—') + '</td></tr>');
+      });
+    });
+    return rows.length ? '<table><tr><th>Commande</th><th>Date</th><th>Qté</th><th>Détail par bloc</th></tr>' + rows.join('') +
+      '<tr><td colspan="2" class="l"><b>Total commandé</b></td><td><b>' + total + '</b></td><td></td></tr></table>' : '<p>Aucune commande pour cet élément.</p>';
+  }
   function detailHTML(i) {
     const O = ordered(), R = received(), s = stat(O[i] || 0, R.tot[i] || 0), nm = S.p.items[i];
     const cls = s.exc ? 'exc' : (s.rest ? 'rest' : (s.c ? 'ok' : ''));
@@ -139,7 +165,8 @@
     return '<div class="mdl" data-lv="closeD"><div class="box" data-lv="keep"><h3><span>' + esc(nm) + '</span><button data-lv="closeD">✕</button></h3>' +
       '<div class="nums"><div><b>' + s.c + '</b><span>Commandé</span></div><div><b>' + s.r + '</b><span>Reçu</span></div>' +
       '<div class="' + (s.rest ? 'rest' : cls) + '"><b>' + s.rest + '</b><span>Reste à recevoir</span></div><div class="' + (s.exc ? 'exc' : '') + '"><b>' + s.exc + '</b><span>Excès</span></div></div>' +
-      '<h2 style="margin-top:14px">Bons de livraison</h2>' +
+      '<h2 style="margin-top:14px">Commandes (demandé)</h2>' + ordersDetail(i, s.c) +
+      '<h2 style="margin-top:14px">Bons de livraison (reçu)</h2>' +
       (bons.length ? '<table><tr><th>N° bon</th><th>Date</th><th>Quantité</th></tr>' + bons.map(b => '<tr><td>' + esc(b.no) + '</td><td>' + dmy(b.date) + '</td><td>' + b.q + '</td></tr>').join('') +
         '<tr><td colspan="2" class="l"><b>Total reçu</b></td><td><b>' + s.r + '</b></td></tr></table>' : '<p>Aucune livraison enregistrée pour cet élément.</p>') + '</div></div>';
   }
