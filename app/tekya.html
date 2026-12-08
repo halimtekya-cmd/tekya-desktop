@@ -213,6 +213,12 @@ table.vwt{border-collapse:separate;border-spacing:0;width:100%;min-width:max-con
 .vwt .pb i{display:block;height:100%;background:var(--ok)}
 .vwt tfoot td{position:sticky;bottom:0;z-index:3;background:var(--surface2);font-weight:800;color:var(--brand);border-top:2px solid var(--line);border-bottom:0}
 .vwt tfoot td:first-child{z-index:4}
+.vwt2 td:first-child,.vwt2 th:first-child{min-width:90px}
+.vwt2 th.eh{min-width:120px;vertical-align:bottom;white-space:normal;padding:8px 6px}
+.vwt2 .el2{display:flex;flex-direction:column;align-items:center;gap:6px}
+.vwt2 .el2 .th{width:64px;height:64px}
+.vwt2 .el2 .en{font-size:12px;text-align:center}
+.vwt2 thead th{text-transform:none}
 .vwzoom{position:absolute;inset:0;background:rgba(10,16,28,.82);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;cursor:zoom-out}
 .vwzoom .im{background:#fff;border-radius:16px;padding:14px;max-width:92%;max-height:74%;display:grid;place-items:center}
 .vwzoom img{max-width:100%;max-height:60vh;object-fit:contain;display:block}
@@ -2024,18 +2030,6 @@ function importData(o){
   if(!o||!Array.isArray(o.data)||!Array.isArray(o.fact)||!o.data.every(r=>Array.isArray(r)&&r[6]&&Array.isArray(r[6].blocs)&&Array.isArray(r[6].items))) throw new Error('هذا ليس ملف بيانات TEKYA');
   write({v:1,data:o.data,fact:o.fact});
 }
-document.addEventListener('DOMContentLoaded',()=>{
-  const bar=document.createElement('div'); bar.id='dataBar';
-  bar.style.cssText='display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px;font-size:13px';
-  bar.innerHTML='<button type="button" class="btn sm" id="impB">استيراد البيانات</button><button type="button" class="btn sm" id="expB">نسخة احتياطية</button><input type="file" id="impF" accept=".json" hidden><span>نسخة تجريبية: البيانات في هذا المتصفح فقط</span>';
-  document.querySelector('footer').before(bar);
-  const f=bar.querySelector('#impF');
-  bar.querySelector('#impB').onclick=()=>f.click();
-  f.onchange=async()=>{ const file=f.files[0]; f.value=''; if(!file) return;
-    try{ const o=JSON.parse(await file.text()); if(read().data.length&&!confirm('سيتم استبدال البيانات الحالية. متابعة؟')) return; importData(o); alert('تم استيراد '+o.data.length+' مشروعاً'); location.reload(); }
-    catch(e){ alert(e.message) } };
-  bar.querySelector('#expB').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({exportedAt:new Date().toISOString()},read()))],{type:'application/json'})); a.download='tekya-data-'+new Date().toLocaleDateString('sv')+'.json'; a.click(); };
-});
 })();
 
 </script>
@@ -2413,13 +2407,28 @@ function realMatrix(p) {
   return m;
 }
 function verifierMotDePasseSuppression() {
-  const saisi = prompt('كلمة المرور / Mot de passe :');
-  if (saisi === null) return false;            // إلغاء
-  if (saisi !== 'ghy778877') {
-    alert('كلمة المرور خاطئة / Mot de passe incorrect');
-    return false;
-  }
-  return true;
+  /* prompt() n'existe pas dans Electron : boîte de saisie maison, renvoie une Promise<boolean> */
+  return new Promise(resolve => {
+    const bg = document.createElement('div');
+    bg.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:grid;place-items:center';
+    bg.innerHTML = '<form style="background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--line,#ccc);border-radius:14px;padding:20px;min-width:280px;display:grid;gap:12px">'
+      + '<b>كلمة المرور / Mot de passe</b>'
+      + '<input type="password" autocomplete="off" style="padding:10px;border-radius:8px;border:1px solid var(--line,#ccc);font:inherit">'
+      + '<small class="pwerr" style="color:#e5484d;min-height:1em"></small>'
+      + '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn sm pwno">Annuler</button><button type="submit" class="btn sm pwok">OK</button></div></form>';
+    document.body.appendChild(bg);
+    const f = bg.querySelector('form'), inp = bg.querySelector('input'), err = bg.querySelector('.pwerr');
+    const done = v => { bg.remove(); resolve(v); };
+    inp.focus();
+    bg.querySelector('.pwno').onclick = () => done(false);
+    bg.addEventListener('mousedown', e => { if (e.target === bg) done(false); });
+    f.addEventListener('keydown', e => { if (e.key === 'Escape') done(false); });
+    f.onsubmit = e => {
+      e.preventDefault();
+      if (inp.value === 'ghy778877') done(true);
+      else { err.textContent = 'كلمة المرور خاطئة / Mot de passe incorrect'; inp.value = ''; inp.focus(); }
+    };
+  });
 }
 
 const APP_PASSWORD = 'ghy778877';   // غيّر كلمة مرور البرنامج من هنا
@@ -3604,33 +3613,36 @@ async function vwLoadImgs(V, p) {
 function vwHTML() {
   const V = state.vw, p = state.projects.find(x => String(x.id) === String(V.id)); if (!p) return '';
   const nb = NB(p), ni = NI(p), rm = realMatrix(p), R = V.k === 'REALISER';
-  const colT = new Array(nb).fill(0); let allN = 0, allD = 0, rows = '', fN = 0, fD = 0;
-  for (let i = 0; i < ni; i++) {
-    let rn = 0, rd = 0, cells = '';
-    for (let b = 0; b < nb; b++) {
+  const elN = new Array(ni).fill(0), elD = new Array(ni).fill(0), elV = new Array(ni).fill(0);
+  let allN = 0, allD = 0, rows = '';
+  for (let b = 0; b < nb; b++) {
+    let bn = 0, bd = 0, cells = '';
+    for (let i = 0; i < ni; i++) {
       const need = bTot(p, p.blocs[b], i), d = rm[b][i];
-      rn += need; rd += d; colT[b] += R ? d : need;
+      bn += need; bd += d; elN[i] += need; elD[i] += d; elV[i] += R ? d : need;
       if (R) cells += `<td class="c ${need > 0 && d >= need ? 'ok' : d > 0 ? 'part' : 'z'}">${d > 0 ? d : '–'}${need > 0 ? `<small>/ ${r2(need)}</small>` : ''}</td>`;
       else cells += `<td class="c ${need > 0 ? '' : 'z'}">${need > 0 ? r2(need) : '–'}</td>`;
     }
-    allN += rn; allD += rd;
-    const pct = rn > 0 ? Math.min(100, Math.round(rd / rn * 100)) : 0;
+    allN += bn; allD += bd;
+    const pct = bn > 0 ? Math.min(100, Math.round(bd / bn * 100)) : 0;
+    const tot = R ? `<td class="tt">${r2(bd)} <small style="font-weight:600;color:var(--muted)">/ ${r2(bn)}</small><div class="pb"><i style="width:${pct}%"></i></div></td>` : `<td class="tt">${r2(bn)}</td>`;
+    rows += `<tr><td><b>BLOC ${b + 1}</b></td>${cells}${tot}</tr>`;
+  }
+  const gp = allN > 0 ? Math.min(100, Math.round(allD / allN * 100)) : 0;
+  const head = Array.from({length: ni}, (_, i) => {
     const img = V.imgs[vwKey((p.pics || [])[i])];
     const th = img ? `<button type="button" class="th" data-act="vwzoom" data-i="${i}" title="${esc(p.items[i])}"><img alt="" src="${esc(img)}"></button>` : `<span class="th no" title="${t('vwNoImg')}">▣</span>`;
-    const tot = R ? `<td class="tt">${r2(rd)} <small style="font-weight:600;color:var(--muted)">/ ${r2(rn)}</small><div class="pb"><i style="width:${pct}%"></i></div></td>` : `<td class="tt">${r2(rn)}</td>`;
-    rows += `<tr><td><div class="el">${th}<div class="en" dir="auto">${elLabel(p, i)}</div></div></td>${cells}${tot}</tr>`;
-  }
-  fN = allN; fD = allD;
-  const gp = fN > 0 ? Math.min(100, Math.round(fD / fN * 100)) : 0;
-  const head = Array.from({length: nb}, (_, b) => `<th>BLOC ${b + 1}</th>`).join('');
-  const foot = colT.map(v => `<td>${r2(v)}</td>`).join('');
+    return `<th class="eh"><div class="el2">${th}<div class="en" dir="auto">${elLabel(p, i)}</div></div></th>`;
+  }).join('');
+  const foot = elV.map((v, i) => R ? `<td>${r2(v)} <small style="font-weight:600;opacity:.7">/ ${r2(elN[i])}</small></td>` : `<td>${r2(v)}</td>`).join('');
+  const fN = allN, fD = allD;
   const zi = V.zoom != null ? V.zoom : null;
   const zoom = zi != null && V.imgs[vwKey((p.pics || [])[zi])] ? `<div class="vwzoom" data-act="vwzoomx"><div class="im"><img alt="" src="${esc(V.imgs[vwKey(p.pics[zi])])}"></div><div class="cap" dir="auto">${esc(p.items[zi])}${p.dims && p.dims[zi] ? ' · ' + esc(dimTxt(p.dims[zi])) : ''}</div></div>` : '';
   return `<div class="modal vwm" id="modalBg"><div class="box vwbox">
     <div class="vwh"><div class="vt" dir="auto">${esc(p.name)}<small>${t('vwBtn')}</small></div><span class="chip">${esc(p.code)}</span><button class="vwx" type="button" data-act="vwclose" aria-label="${t('close')}">×</button></div>
     <div class="vwbar"><div class="vwtabs">${['PROPOSER', 'REALISER'].map(k => `<button type="button" data-act="vwtab" data-k="${k}" class="${V.k === k ? 'on' : ''}">${k}</button>`).join('')}</div>
       <div class="vwst"><div class="sc"><span>PROPOSER</span><b>${r2(fN)}</b></div><div class="sc g"><span>REALISER</span><b>${r2(fD)}</b></div><div class="sc"><span>${t('vwProg')}</span><b>${gp}%</b></div></div></div>
-    <div class="vwbody"><table class="vwt"><thead><tr><th>${t('colEl')}</th>${head}<th>${t('cTot')}</th></tr></thead><tbody>${rows}</tbody>
+    <div class="vwbody"><table class="vwt vwt2"><thead><tr><th>BLOC</th>${head}<th>${t('cTot')}</th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td>${t('grandT')}</td>${foot}<td>${r2(R ? fD : fN)}</td></tr></tfoot></table></div>
     ${zoom}</div></div>`;
 }
@@ -3659,14 +3671,16 @@ document.addEventListener('click', e => {
       if (pr) { const c = JSON.parse(JSON.stringify(pr)); delete c._gid; sync(c, false); startProject(c); }
       break;
     }
-    case 'del':
-      if (!verifierMotDePasseSuppression()) break;
-      if (confirm(t('delConfirm'))) {
-        api.call('apiDelete', el.dataset.id)
+    case 'del': {
+      const delId = el.dataset.id;
+      verifierMotDePasseSuppression().then(ok => {
+        if (!ok || !confirm(t('delConfirm'))) return;
+        api.call('apiDelete', delId)
           .then(() => { state.view = 'home'; state.pid = null; return refresh(); })
           .catch(err => toast(t('delErr') + ' : ' + err.message, 'err'));
-      }
+      });
       break;
+    }
     case 'real':
       state.rid = el.dataset.id; state.rSel = {b:0, i:0, q:'', v:'0', ed:{}}; state.view = 'real'; render(); window.scrollTo({top:0});
       break;
