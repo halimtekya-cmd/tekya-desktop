@@ -14,6 +14,8 @@
   const dmy = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s || ''); };
   const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   const nint = v => { const n = parseInt(String(v).replace(/\s/g, ''), 10); return Number.isFinite(n) && n > 0 ? n : 0; };
+  /* code court du bouton : « DBM1-F1 · 1200X1400 » → « DBM1-F1 » */
+  const codeOf = n => { n = String(n == null ? '' : n).trim(); const m = /^(.+?)\s+[·•|]\s+/.exec(n) || /^(\S+)\s+\d{2,}\s*[xX×]\s*\d/.exec(n); return m ? m[1].trim() : n; };
   const blank = () => [{i: '', q: ''}];
 
   const S = {pid: null, code: '', name: '', p: null, q: '', sel: null, edit: null, lines: blank(), no: '', date: today(), msg: '', bad: false};
@@ -23,56 +25,55 @@
     if (document.getElementById('lv-css')) return;
     const st = document.createElement('style'); st.id = 'lv-css';
     st.textContent = `
-#lv-root{position:fixed;inset:0;z-index:9000;background:#eef1f7;overflow:auto;font:14px/1.45 Arial,Helvetica,sans-serif;color:#1b2422;direction:ltr}
+#lv-root{position:fixed;inset:0;z-index:9000;background:#0a101c;overflow:auto;font:14px/1.5 Inter,"Segoe UI",system-ui,Arial,sans-serif;color:#e8edf8;direction:ltr;color-scheme:dark}
 #lv-root[hidden]{display:none}
-#lv-root header{position:sticky;top:0;z-index:2;background:#112756;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px}
-#lv-root header h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.04em}
-#lv-root header .pill{background:rgba(255,255,255,.18);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600}
-#lv-root button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:7px 12px;background:#e3e8f4;color:#112756;font-weight:700}
-#lv-root button:hover{filter:brightness(.96)}
-#lv-root button.pri{background:#112756;color:#fff}
-#lv-root button.dan{background:#fbe3df;color:#a3281c}
-#lv-root header button{background:rgba(255,255,255,.18);color:#fff}
-#lv-root main{max-width:1080px;margin:0 auto;padding:14px}
-#lv-root section{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(17,39,86,.1)}
-#lv-root h2{margin:0 0 10px;font-size:15px;color:#112756}
-#lv-root label{display:block;font-size:12px;font-weight:700;color:#4a5a86;margin-bottom:3px}
-#lv-root input,#lv-root select{font:inherit;border:1px solid #b9c4e0;border-radius:8px;padding:7px 9px;background:#fff;min-width:0;max-width:100%}
-#lv-root input:focus,#lv-root select:focus{outline:2px solid #6f8bd6}
-#lv-root .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
-#lv-root table{border-collapse:collapse;width:100%}
-#lv-root th,#lv-root td{border:1px solid #d5dcee;padding:5px 7px;text-align:center}
-#lv-root th{background:#112756;color:#fff;font-size:12px}
+#lv-root header{position:sticky;top:0;z-index:2;background:rgba(10,16,28,.92);backdrop-filter:blur(6px);display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 18px;border-bottom:1px solid #1c2740}
+#lv-root header h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+#lv-root header .pill{background:#1a2850;color:#8fb0f5;border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700}
+#lv-root button{font:inherit;cursor:pointer;border:1px solid #6f9bf0;border-radius:12px;padding:8px 16px;background:transparent;color:#6f9bf0;font-weight:600;transition:background .12s,transform .12s}
+#lv-root button:hover{background:rgba(111,155,240,.12)}
+#lv-root button:active{transform:scale(.97)}
+#lv-root button.pri{background:#6f9bf0;color:#0a101c;font-weight:700}
+#lv-root button.pri:hover{background:#86abf5}
+#lv-root button.dan{border-color:#6b2f33;color:#f27d72}
+#lv-root button.dan:hover{background:rgba(242,125,114,.12)}
+#lv-root main{max-width:1080px;margin:0 auto;padding:18px 14px}
+#lv-root section{background:#131b2b;border:1px solid #222d46;border-radius:16px;padding:18px;margin-bottom:16px}
+#lv-root h2{margin:0 0 12px;font-size:15px;font-weight:800;color:#f2f5fc}
+#lv-root label{display:block;font-size:12px;font-weight:600;color:#8fa0c4;margin-bottom:4px}
+#lv-root input,#lv-root select{font:inherit;color:#e8edf8;border:1px solid #2a3752;border-radius:12px;padding:9px 12px;background:#0d1424;min-width:0;max-width:100%}
+#lv-root input::placeholder{color:#5d6d92}
+#lv-root input:focus,#lv-root select:focus{outline:0;border-color:#6f9bf0;box-shadow:0 0 0 3px rgba(111,155,240,.18)}
+#lv-root .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+#lv-root table{border-collapse:separate;border-spacing:0;width:100%;border:1px solid #222d46;border-radius:12px;overflow:hidden}
+#lv-root th,#lv-root td{border-bottom:1px solid #1c2740;padding:9px 10px;text-align:center}
+#lv-root tr:last-child td{border-bottom:0}
+#lv-root th{background:#18233a;color:#8fa0c4;font-size:12px;font-weight:700}
 #lv-root td.l{text-align:left}
-#lv-root th:first-child,#lv-root td:first-child{position:static;inset-inline-start:auto;z-index:auto;min-width:0;font-weight:400;text-align:center;background:#fff;color:#1b2422}
-#lv-root th:first-child{background:#112756;color:#fff;font-weight:700}
-#lv-root td.l:first-child{text-align:left}
-#lv-root td.cd{font-weight:800;color:#112756;white-space:nowrap}
-#lv-root input,#lv-root select{color:#1b2422}
-#lv-root .msg{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#e4f4e8;color:#17602b;font-weight:700}
-#lv-root .msg.bad{background:#fbe3df;color:#a3281c}
-#lv-root .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-#lv-root .tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 6px;border-radius:10px;background:#f1f4fb;border:2px solid #d5dcee;color:#112756;text-align:center}
-#lv-root .tile svg{width:20px;height:20px;stroke:#112756;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#lv-root .tile .nm{font-weight:800;font-size:12px;word-break:break-word}
-#lv-root .tile .bd{border-radius:20px;padding:1px 7px;font-size:11px;font-weight:800;background:#e4f4e8;color:#17602b}
-#lv-root .tile.rest{border-color:#e6b24c;background:#fffaf0}#lv-root .tile.rest .bd{background:#fff3d6;color:#9a6200}
-#lv-root .tile.exc{border-color:#d9605a;background:#fff6f5}#lv-root .tile.exc .bd{background:#fbe3df;color:#a3281c}
-#lv-root .tile.none{opacity:.75}#lv-root .tile.none .bd{background:#e3e8f4;color:#4a5a86}
-#lv-root .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#lv-root .nums div{border-radius:10px;padding:8px 4px;text-align:center;background:#f1f4fb}
-#lv-root .nums b{display:block;font-size:26px;line-height:1.1;color:#112756}
-#lv-root .nums span{font-size:11px;font-weight:700;color:#4a5a86;text-transform:uppercase}
-#lv-root .nums .rest{background:#fff3d6}#lv-root .nums .rest b{color:#9a6200}
-#lv-root .nums .exc{background:#fbe3df}#lv-root .nums .exc b{color:#a3281c}
-#lv-root .nums .ok{background:#e4f4e8}#lv-root .nums .ok b{color:#17602b}
-#lv-root .sub{margin:8px 0;font-size:12.5px;color:#4a5a86}
-#lv-root .tag{display:inline-block;border-radius:6px;padding:1px 7px;background:#e3e8f4;font-size:12px;font-weight:700;margin:0 4px 4px 0}
-#lv-root .tag.hit{background:#112756;color:#fff}
-#lv-root .mdl{position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:5;display:flex;align-items:center;justify-content:center;padding:14px}
-#lv-root .mdl .box{background:#fff;border-radius:16px;padding:16px;width:min(560px,100%);max-height:90vh;overflow:auto}
-#lv-root .mdl h3{margin:0 0 10px;font-size:17px;color:#112756;display:flex;gap:10px;align-items:center;justify-content:space-between}
-@media (max-width:640px){#lv-root .nums{grid-template-columns:repeat(2,1fr)}}
+#lv-root .msg{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:rgba(62,207,142,.12);border:1px solid rgba(62,207,142,.35);color:#5fe0a5;font-weight:600}
+#lv-root .msg.bad{background:rgba(242,125,114,.12);border-color:rgba(242,125,114,.35);color:#f59a91}
+#lv-root .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+#lv-root .tile{padding:8px 6px;border-radius:10px;background:#0d1424;border:1px solid #26324d;border-left:4px solid #3ecf8e;color:#e8edf8;font-weight:700;font-size:12.5px;letter-spacing:.02em;text-align:center;word-break:break-all}
+#lv-root .tile:hover{background:#18233a;border-color:#3a4b73;border-left-color:inherit}
+#lv-root .tile.rest{border-left-color:#f0b44c}
+#lv-root .tile.exc{border-left-color:#f27d72}
+#lv-root .tile.none{border-left-color:#4a5878;color:#8fa0c4}
+#lv-root .legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:#8fa0c4}
+#lv-root .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#lv-root .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#lv-root .nums div{border-radius:14px;padding:12px 6px;text-align:center;background:#0d1424;border:1px solid #222d46}
+#lv-root .nums b{display:block;font-size:26px;line-height:1.1;color:#6f9bf0}
+#lv-root .nums span{font-size:11px;font-weight:600;color:#8fa0c4}
+#lv-root .nums .rest b{color:#f0b44c}
+#lv-root .nums .exc b{color:#f27d72}
+#lv-root .nums .ok b{color:#3ecf8e}
+#lv-root .sub{margin:8px 0;font-size:12.5px;color:#8fa0c4}
+#lv-root .tag{display:inline-block;border-radius:20px;padding:2px 10px;background:#1a2850;color:#8fb0f5;font-size:12px;font-weight:700;margin:0 4px 4px 0}
+#lv-root .tag.hit{background:#6f9bf0;color:#0a101c}
+#lv-root .mdl{position:fixed;inset:0;background:rgba(3,7,15,.7);z-index:5;display:flex;align-items:center;justify-content:center;padding:14px}
+#lv-root .mdl .box{background:#131b2b;border:1px solid #2a3752;border-radius:18px;padding:20px;width:min(580px,100%);max-height:90vh;overflow:auto}
+#lv-root .mdl h3{margin:0 0 12px;font-size:18px;color:#f2f5fc;display:flex;gap:10px;align-items:center;justify-content:space-between}
+@media (max-width:640px){#lv-root .nums{grid-template-columns:repeat(2,1fr)}#lv-root .tiles{grid-template-columns:repeat(3,1fr)}}
 `;
     document.head.appendChild(st);
   }
@@ -103,9 +104,6 @@
   }
   const stat = (c, r) => ({c, r, rest: Math.max(0, c - r), exc: Math.max(0, r - c)});
   const root = () => document.getElementById('lv-root');
-  const isDoor = n => /porte|door|\bpf\b|\bp\d/i.test(String(n));
-  const ICON_W = '<svg viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="38" rx="2"/><path d="M24 5v38M7 24h34"/><path d="M13 11l5 5M30 28l5 5" opacity=".55"/></svg>';
-  const ICON_D = '<svg viewBox="0 0 48 48"><rect x="11" y="4" width="26" height="40" rx="2"/><rect x="16" y="9" width="16" height="12" rx="1" opacity=".6"/><circle cx="31" cy="27" r="1.8"/></svg>';
 
   /* recherche : N° de bon, date (jj/mm/aaaa ou aaaa-mm-jj, partielle) ou nom d'élément */
   function match() {
@@ -131,12 +129,11 @@
     m.els.forEach(i => { const t = stat(m.O[i] || 0, m.R.tot[i] || 0); tc += t.c; tr += t.r; tre += t.rest; tx += t.exc; });
     h += '<div class="nums" style="margin-bottom:10px"><div><b>' + tc + '</b><span>Commandé</span></div><div class="ok"><b>' + tr + '</b><span>Reçu</span></div>' +
       '<div class="rest"><b>' + tre + '</b><span>Reste à recevoir</span></div><div class="exc"><b>' + tx + '</b><span>Excès</span></div></div>';
+    h += '<div class="legend"><span><i style="background:#2e9e5b"></i>Complet</span><span><i style="background:#e39b14"></i>Reste à recevoir</span><span><i style="background:#d6453d"></i>Excès</span><span><i style="background:#aab4cf"></i>Sans commande</span></div>';
     h += '<div class="tiles">' + m.els.map(i => {
       const s = stat(m.O[i] || 0, m.R.tot[i] || 0), nm = S.p.items[i];
       const cls = s.exc ? 'exc' : (s.rest ? 'rest' : (s.c ? '' : 'none'));
-      const bd = s.exc ? 'Excès +' + s.exc : (s.rest ? 'Reste ' + s.rest : (s.c ? '✓ Complet' : '—'));
-      return '<button class="tile ' + cls + '" data-lv="open" data-i="' + i + '">' + (isDoor(nm) ? ICON_D : ICON_W) +
-        '<span class="nm">' + esc(nm) + '</span><span class="bd">' + bd + '</span><span class="sub" style="margin:0;font-size:11px">' + s.r + ' / ' + s.c + '</span></button>';
+      return '<button class="tile ' + cls + '" data-lv="open" data-i="' + i + '" title="' + esc(nm) + ' — Reçu ' + s.r + ' / Commandé ' + s.c + '">' + esc(codeOf(nm)) + '</button>';
     }).join('') + '</div>';
     return h;
   }
@@ -196,12 +193,46 @@
       '<h2>Bons de livraison</h2>' + (bons ? '<table><thead><tr><th style="width:24%">N° bon</th><th style="width:16%">Date</th><th>Éléments reçus</th></tr></thead><tbody>' + bons + '</tbody></table>' : '<p>Aucun bon de livraison.</p>') +
       '</body></html>';
   }
-  async function printReport() {
-    const html = reportHTML(), name = 'LIVRAISON ' + S.code + ' ' + today();
+  /* ---------- synthèse (PDF) : vue globale du projet, indépendante de la recherche ---------- */
+  function summaryHTML() {
+    const O = ordered(), R = received();
+    const els = S.p.items.map((n, i) => i).filter(i => (O[i] || 0) || (R.tot[i] || 0));
+    let tc = 0, tr = 0, trest = 0, texc = 0, okq = 0; const rest = [], exc = [], done = [];
+    els.forEach(i => {
+      const t = stat(O[i] || 0, R.tot[i] || 0), nm = S.p.items[i];
+      tc += t.c; tr += t.r; trest += t.rest; texc += t.exc; okq += Math.min(t.c, t.r);
+      if (t.exc) exc.push([nm, t]);
+      if (t.rest) rest.push([nm, t]); else if (!t.exc && t.c) done.push(nm);
+    });
+    rest.sort((a, b) => b[1].rest - a[1].rest); exc.sort((a, b) => b[1].exc - a[1].exc);
+    const pct = tc ? Math.round(okq * 100 / tc) : 0;
+    const bons = store().list.filter(r => String(r.pid) === String(S.pid)), last = bons.map(r => r.date).sort().pop();
+    const tbl = (arr, k, cls) => arr.length ? '<table><thead><tr><th>Élément</th><th>Commandé</th><th>Reçu</th><th>' + (k === 'rest' ? 'Reste' : 'Excès') + '</th></tr></thead><tbody>' +
+      arr.map(x => '<tr><td class="l">' + esc(x[0]) + '</td><td>' + x[1].c + '</td><td>' + x[1].r + '</td><td class="' + cls + '">' + x[1][k] + '</td></tr>').join('') + '</tbody></table>' : '<p class="g">Aucun.</p>';
+    const d = new Date(), p2 = n => ('0' + n).slice(-2), now = p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
+    return '<!doctype html><html><head><meta charset="utf-8"><title>SYNTHÈSE ' + esc(S.code) + '</title><style>' +
+      '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1c2540;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'h1{margin:0;font-size:18pt;color:#0f2150;border-bottom:3px solid #1d3a8a;padding-bottom:5px}h2{margin:18px 0 6px;font-size:12pt;color:#0f2150}.m{margin:8px 0 12px;font-size:10pt;color:#444}' +
+      '.k{display:flex;gap:8px;margin-bottom:10px}.k div{flex:1;border-radius:8px;padding:9px 4px;text-align:center;background:#eef2fb}.k b{display:block;font-size:20pt;color:#0f2150}.k span{font-size:8pt;font-weight:700;color:#5a6788;text-transform:uppercase}' +
+      '.k .r{background:#fff3d6}.k .r b{color:#9a6200}.k .e{background:#fde8e6}.k .e b{color:#b3291f}.k .o{background:#e3f5ea}.k .o b{color:#17602b}' +
+      '.bar{height:12px;border-radius:6px;background:#e1e6f2;overflow:hidden}.bar i{display:block;height:100%;background:#2e9e5b}.pc{margin:4px 0 0;font-size:9.5pt;font-weight:700}' +
+      'table{border-collapse:collapse;width:100%}th,td{border:.3mm solid #b9c4e0;padding:4px 6px;text-align:center}th{background:#1d3a8a;color:#fff;font-size:9pt}td.l{text-align:left}tr{page-break-inside:avoid}' +
+      'td.w{background:#fff3d6;font-weight:700}td.x{background:#fde8e6;font-weight:700;color:#b3291f}.g{color:#17602b;font-weight:700}.dn{font-size:9.5pt;line-height:1.7}' +
+      '</style></head><body><h1>SYNTHÈSE LIVRAISON</h1><div class="m"><b>Projet :</b> ' + esc(S.code) + ' — ' + esc(S.name) + '<br><b>Date :</b> ' + now +
+      ' &nbsp;|&nbsp; <b>Bons enregistrés :</b> ' + bons.length + (last ? ' &nbsp;|&nbsp; <b>Dernière livraison :</b> ' + dmy(last) : '') + '</div>' +
+      '<div class="k"><div><b>' + tc + '</b><span>Commandé</span></div><div class="o"><b>' + tr + '</b><span>Reçu</span></div><div class="r"><b>' + trest + '</b><span>Reste à recevoir</span></div><div class="e"><b>' + texc + '</b><span>Excès</span></div></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div><p class="pc">Avancement de la livraison : ' + pct + ' % (' + done.length + ' élément(s) complet(s) sur ' + els.length + ')</p>' +
+      '<h2>Éléments restant à recevoir (' + rest.length + ')</h2>' + tbl(rest, 'rest', 'w') +
+      '<h2>Éléments en excès (' + exc.length + ')</h2>' + tbl(exc, 'exc', 'x') +
+      '<h2>Éléments complets (' + done.length + ')</h2>' + (done.length ? '<div class="dn">' + done.map(esc).join(' &nbsp;•&nbsp; ') + '</div>' : '<p>Aucun.</p>') +
+      '</body></html>';
+  }
+  async function printReport(kind) {
+    const sm = kind === 'sum', html = sm ? summaryHTML() : reportHTML(), name = (sm ? 'SYNTHESE ' : 'LIVRAISON ') + S.code + ' ' + today();
     try {
       const res = await X.N.pdf(html, S.code || 'PROJET', name, {root: 'RAPPORTS'});
       if (res && res.url) window.open(res.url, '_blank');
-      say(res && res.path ? 'Rapport enregistré : ' + res.path : 'Rapport généré.');
+      say(res && res.path ? (sm ? 'Synthèse enregistrée : ' : 'Rapport enregistré : ') + res.path : (sm ? 'Synthèse générée.' : 'Rapport généré.'));
     } catch (e) { say('Échec du PDF : ' + (e && e.message ? e.message : e), true); }
     render(true);
   }
@@ -233,7 +264,7 @@
       (S.msg ? '<div class="msg' + (S.bad ? ' bad' : '') + '">' + esc(S.msg) + '</div>' : '') +
       '<section><h2>' + (S.edit ? 'Modifier le bon de livraison' : 'Nouveau bon de livraison') + '</h2>' + formHTML() + '</section>' +
       '<section><h2>Éléments</h2><div class="row"><input id="lv-q" style="flex:1;min-width:220px" placeholder="Rechercher : date, N° de bon ou élément…" value="' + esc(S.q) + '">' +
-      '<button class="pri" data-lv="print">Imprimer le rapport (PDF)</button></div><div id="lv-res">' + tilesHTML() + '</div></section>' +
+      '<button class="pri" data-lv="sum">Synthèse (PDF)</button><button data-lv="print">Rapport détaillé (PDF)</button></div><div id="lv-res">' + tilesHTML() + '</div></section>' +
       '<section><h2>Bons enregistrés</h2>' + bonsHTML() + '</section></main><div id="lv-md">' + (S.sel != null ? detailHTML(S.sel) : '') + '</div>';
     if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { n.setSelectionRange(fpos, fpos); } catch (e) {} } }
   }
@@ -281,6 +312,7 @@
     if (a === 'add') { S.lines.push({i: '', q: ''}); render(); }
     else if (a === 'rm') { S.lines.splice(+el.dataset.k, 1); if (!S.lines.length) S.lines = blank(); render(); }
     else if (a === 'print') printReport();
+    else if (a === 'sum') printReport('sum');
     else if (a === 'save') save();
     else if (a === 'cancel') { S.edit = null; S.no = ''; S.date = today(); S.lines = blank(); say(''); render(); }
     else if (a === 'edit') {
