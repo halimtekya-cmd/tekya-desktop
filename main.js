@@ -98,6 +98,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1100, height: 800, minWidth: 420, minHeight: 600,
     title: 'TEKYA CHANTIER', backgroundColor: '#06112d', autoHideMenuBar: true,
+    icon: path.join(__dirname, 'build', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: false,   // le preload doit voir le même localStorage que la page

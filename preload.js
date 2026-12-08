@@ -83,7 +83,7 @@ window.addEventListener('DOMContentLoaded', () => {
     s.textContent = "@font-face{font-family:'Cairo';font-weight:200 900;src:url('" + pathToFileURL(f).href + "') format('woff2')}";
     document.head.appendChild(s);
   }
-  ['bridge.js', 'schema.js', 'commandes.js', 'facturation.js','soustraitants.js', 'rapport.js', 'gsync.js', 'veille.js'].forEach(name => {
+  ['bridge.js', 'schema.js', 'commandes.js', 'facturation.js','soustraitants.js', 'livraison.js', 'rapport.js', 'gsync.js', 'veille.js'].forEach(name => {
     try {
       const code = fs.readFileSync(path.join(__dirname, 'app', 'modules', name), 'utf8');
       const s = document.createElement('script');
