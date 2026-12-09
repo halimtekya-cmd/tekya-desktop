@@ -10,7 +10,7 @@ ipcMain.on('paths', e => { e.returnValue = { dir: app.getPath('userData') }; });
 const tekyaRoot = () => path.join(app.getPath('documents'), 'TEKYA');
 const ordersRoot = () => path.join(tekyaRoot(), 'COMMANDES');
 const safe = s => String(s || '').replace(/[\\/:*?"<>|]/g, '-').trim() || 'PROJET';
-const ROOTS = { COMMANDES: 'COMMANDES', FACTURES: 'FACTURES', RAPPORTS: 'RAPPORTS', TABLEAUX: 'TABLEAUX' };
+const ROOTS = { COMMANDES: 'COMMANDES', FACTURES: 'FACTURES', RAPPORTS: 'RAPPORTS', TABLEAUX: 'TABLEAUX', SCHEMA: 'SCHEMA' };
 
 /* HTML -> PDF A4 dans Documents\TEKYA\<COMMANDES|FACTURES>\<dossier>\
    opts.root : 'COMMANDES' (défaut) ou 'FACTURES' ; opts.landscape : A4 paysage ;

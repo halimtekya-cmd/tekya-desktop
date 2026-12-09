@@ -206,6 +206,9 @@ table.vwt{border-collapse:separate;border-spacing:0;width:100%;min-width:max-con
 .vwt td.c{font-size:15px;font-weight:700}
 .vwt td.c.z{color:var(--muted);font-weight:500}
 .vwt td.c.ok{background:var(--ok-soft);color:var(--ok)}
+.vwt td.c.over{background:var(--err-soft);color:var(--err)}
+.vwst .sc.rs b{color:#c0392b}
+.vwst .vwpdf{align-self:center}
 .vwt td.c.part{background:var(--accent-soft,#fef3d9);color:#a15c00}
 .vwt td.c small{display:block;font-size:11px;font-weight:600;opacity:.75}
 .vwt td.tt{font-weight:800;color:var(--brand);font-size:16px;min-width:110px}
@@ -2606,6 +2609,7 @@ function projectHTML() {
       ${card('liv', '<path d="M3 6h11v10H3zM14 9.5h4l3 3.2V16h-7M7 19.2a1.6 1.6 0 1 0 .01 0M17 19.2a1.6 1.6 0 1 0 .01 0"/>', 'LIVRAISON')}
       ${card('ad', I.plusc, t('adBtn'))}
       ${card('print', I.print, t('printBtn'))}
+      ${card('vw', IC.sheet, t('vwBtn'))}
       ${card('dc', I.minusc, t('dcBtn'))}
       ${card('edit', IC.pencil, t('edit'))}
       ${link}
@@ -3365,19 +3369,31 @@ function printMatrix(p, key) {
     return r2(need * toInt(p.mats[i][mk.k]));
   };
   const show = v => (key === 'REALISER' && !v) ? '' : v;
-  const h1 = ['TEKYA', 'NOMBRE'], h2 = ['BLOC', 'ETAGE'], tot = ['TOTAL', 0], body = [];
-  let sumF = 0;
+  const fl = key !== 'REALISER';   /* comme TEKYA Direction : pas de colonne ETAGE pour REALISER */
+  const h1 = ['TEKYA'].concat(fl ? ['NOMBRE'] : []), h2 = ['BLOC'].concat(fl ? ['ETAGE'] : []), tot = ['TOTAL'], body = [];
+  let sumF = 0, grand = 0;
   for (let b = 0; b < nb; b++) sumF += toNum(p.blocs[b].floors);
-  tot[1] = r2(sumF);
+  if (fl) tot.push(r2(sumF));
   for (let i = 0; i < ni; i++) {
     h1.push(p.items[i] || ''); h2.push(dimTxt(p.dims && p.dims[i]));
     let c = 0; for (let b = 0; b < nb; b++) c += val(b, i);
-    tot.push(show(r2(c)));
+    grand += c; tot.push(show(r2(c)));
   }
+  h1.push('TOTAL'); h2.push(''); tot.push(show(r2(grand)));
   for (let b = 0; b < nb; b++) {
-    body.push([b + 1, toNum(p.blocs[b].floors) || ''].concat(Array.from({length:ni}, (_, i) => show(val(b, i)))));
+    let rs = 0; for (let i = 0; i < ni; i++) rs += val(b, i);
+    body.push([b + 1].concat(fl ? [toNum(p.blocs[b].floors) || ''] : [], Array.from({length:ni}, (_, i) => show(val(b, i))), [show(r2(rs))]));
   }
-  return {title: p.code + ' - ' + p.name + ' - ' + key, fileName: p.name + ' - ' + key, rows: [h1, h2, tot].concat(body)};
+  return {title: p.code + ' - ' + p.name + ' - ' + key, fileName: p.code + ' ' + key, code: p.code, project: p.name, key: key, rows: [h1, h2, tot].concat(body)};
+}
+async function vwPdf() {
+  const V = state.vw, p = V && state.projects.find(x => String(x.id) === String(V.id)); if (!p) return;
+  toast(t('saving'));
+  try {
+    const r = await api.call('apiPrintPdf', Object.assign(printMatrix(p, V.k), {mode: 'pdf'}));
+    toast('PDF : TEKYA\\TABLEAUX\\' + p.code);
+    try { window.open(r.url, '_blank'); } catch (e) {}
+  } catch (e) { toast(t('faErr') + ' : ' + e.message, 'err'); }
 }
 async function printPdf(p, key, mode) {
   toast(t('saving'));
@@ -3641,20 +3657,21 @@ async function vwLoadImgs(V, p) {
 }
 function vwHTML() {
   const V = state.vw, p = state.projects.find(x => String(x.id) === String(V.id)); if (!p) return '';
-  const nb = NB(p), ni = NI(p), rm = realMatrix(p), R = V.k === 'REALISER';
+  const nb = NB(p), ni = NI(p), rm = realMatrix(p), R = V.k === 'REALISER', S = V.k === 'RESTE';
   const elN = new Array(ni).fill(0), elD = new Array(ni).fill(0), elV = new Array(ni).fill(0);
   let allN = 0, allD = 0, rows = '';
   for (let b = 0; b < nb; b++) {
     let bn = 0, bd = 0, cells = '';
     for (let i = 0; i < ni; i++) {
       const need = bTot(p, p.blocs[b], i), d = rm[b][i];
-      bn += need; bd += d; elN[i] += need; elD[i] += d; elV[i] += R ? d : need;
-      if (R) cells += `<td class="c ${need > 0 && d >= need ? 'ok' : d > 0 ? 'part' : 'z'}">${d > 0 ? d : '–'}${need > 0 ? `<small>/ ${r2(need)}</small>` : ''}</td>`;
+      bn += need; bd += d; elN[i] += need; elD[i] += d; elV[i] += R ? d : S ? r2(need - d) : need;
+      if (S) { const rs = r2(need - d); cells += `<td class="c ${need <= 0 ? 'z' : rs < 0 ? 'over' : rs === 0 ? 'ok' : ''}">${need > 0 ? rs : '–'}</td>`; }
+      else if (R) cells += `<td class="c ${need > 0 && d >= need ? 'ok' : d > 0 ? 'part' : 'z'}">${d > 0 ? d : '–'}${need > 0 ? `<small>/ ${r2(need)}</small>` : ''}</td>`;
       else cells += `<td class="c ${need > 0 ? '' : 'z'}">${need > 0 ? r2(need) : '–'}</td>`;
     }
     allN += bn; allD += bd;
     const pct = bn > 0 ? Math.min(100, Math.round(bd / bn * 100)) : 0;
-    const tot = R ? `<td class="tt">${r2(bd)} <small style="font-weight:600;color:var(--muted)">/ ${r2(bn)}</small><div class="pb"><i style="width:${pct}%"></i></div></td>` : `<td class="tt">${r2(bn)}</td>`;
+    const tot = S ? `<td class="tt">${r2(bn - bd)}</td>` : R ? `<td class="tt">${r2(bd)} <small style="font-weight:600;color:var(--muted)">/ ${r2(bn)}</small><div class="pb"><i style="width:${pct}%"></i></div></td>` : `<td class="tt">${r2(bn)}</td>`;
     rows += `<tr><td><b>BLOC ${b + 1}</b></td>${cells}${tot}</tr>`;
   }
   const gp = allN > 0 ? Math.min(100, Math.round(allD / allN * 100)) : 0;
@@ -3669,10 +3686,10 @@ function vwHTML() {
   const zoom = zi != null && V.imgs[vwKey((p.pics || [])[zi])] ? `<div class="vwzoom" data-act="vwzoomx"><div class="im"><img alt="" src="${esc(V.imgs[vwKey(p.pics[zi])])}"></div><div class="cap" dir="auto">${esc(p.items[zi])}${p.dims && p.dims[zi] ? ' · ' + esc(dimTxt(p.dims[zi])) : ''}</div></div>` : '';
   return `<div class="modal vwm" id="modalBg"><div class="box vwbox">
     <div class="vwh"><div class="vt" dir="auto">${esc(p.name)}<small>${t('vwBtn')}</small></div><span class="chip">${esc(p.code)}</span><button class="vwx" type="button" data-act="vwclose" aria-label="${t('close')}">×</button></div>
-    <div class="vwbar"><div class="vwtabs">${['PROPOSER', 'REALISER'].map(k => `<button type="button" data-act="vwtab" data-k="${k}" class="${V.k === k ? 'on' : ''}">${k}</button>`).join('')}</div>
-      <div class="vwst"><div class="sc"><span>PROPOSER</span><b>${r2(fN)}</b></div><div class="sc g"><span>REALISER</span><b>${r2(fD)}</b></div><div class="sc"><span>${t('vwProg')}</span><b>${gp}%</b></div></div></div>
+    <div class="vwbar"><div class="vwtabs">${['PROPOSER', 'REALISER', 'RESTE'].map(k => `<button type="button" data-act="vwtab" data-k="${k}" class="${V.k === k ? 'on' : ''}">${k}</button>`).join('')}</div>
+      <div class="vwst"><div class="sc"><span>PROPOSER</span><b>${r2(fN)}</b></div><div class="sc g"><span>REALISER</span><b>${r2(fD)}</b></div><div class="sc rs"><span>RESTE</span><b>${r2(fN - fD)}</b></div><div class="sc"><span>${t('vwProg')}</span><b>${gp}%</b></div><button type="button" class="btn primary vwpdf" data-act="vwpdf">PDF</button></div></div>
     <div class="vwbody"><table class="vwt vwt2"><thead><tr><th>BLOC</th>${head}<th>${t('cTot')}</th></tr></thead><tbody>${rows}</tbody>
-      <tfoot><tr><td>${t('grandT')}</td>${foot}<td>${r2(R ? fD : fN)}</td></tr></tfoot></table></div>
+      <tfoot><tr><td>${t('grandT')}</td>${foot}<td>${r2(S ? fN - fD : R ? fD : fN)}</td></tr></tfoot></table></div>
     ${zoom}</div></div>`;
 }
 document.addEventListener('keydown', e => {
@@ -3728,6 +3745,7 @@ document.addEventListener('click', e => {
       const V = state.vw = {id:p0.id, k:'PROPOSER', imgs:{}, zoom:null}; renderModal(); vwLoadImgs(V, p0); break;
     }
     case 'vwclose': state.vw = null; renderModal(); break;
+    case 'vwpdf': vwPdf(); break;
     case 'vwtab': if (state.vw) { state.vw.k = el.dataset.k; const bd = document.querySelector('.vwbody'), y = bd ? bd.scrollTop : 0; renderModal(); const b2 = document.querySelector('.vwbody'); if (b2) b2.scrollTop = y; } break;
     case 'vwzoom': if (state.vw) { state.vw.zoom = +el.dataset.i; renderModal(); } break;
     case 'vwzoomx': if (state.vw) { state.vw.zoom = null; renderModal(); } break;

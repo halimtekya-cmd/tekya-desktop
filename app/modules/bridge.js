@@ -150,26 +150,34 @@
   /* ---------- Impression d'un tableau : mode PDF = fichier créé et ouvert directement (couleurs TEKYA) ---------- */
   const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   function tableHTML(d) {
-    const rows = d.rows || [], n = (rows[0] || []).length, fs = n <= 12 ? 11 : n <= 20 ? 8.5 : 7;
-    const tr = (r, c) => '<tr' + (c ? ' class="' + c + '"' : '') + '>' + r.map(x => '<td>' + escH(x) + '</td>').join('') + '</tr>';
-    return '<!doctype html><html><head><meta charset="utf-8"><title>' + escH(d.fileName || d.title) + '</title><style>' +
-      '@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}html,body{margin:0;padding:0}' +
-      'body{font-family:Arial,Helvetica,"Liberation Sans",sans-serif;color:#1b2422;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      'h3{margin:0 0 8px;padding:0 0 5px;font-size:14pt;color:#112756;border-bottom:2.5px solid #112756}' +
-      'table{border-collapse:collapse;width:100%;table-layout:auto}' +
-      'td{border:.3mm solid #9fb0d3;padding:2.2px 4px;text-align:center;font-size:' + fs + 'pt}' +
-      'thead td{background:#112756;color:#fff;font-weight:700;border-color:#0a1a3a}' +
-      'tr.tot td{background:#dfe6f5;color:#0a1a3a;font-weight:700}' +
-      'tbody tr:nth-child(even):not(.tot) td{background:#f1f4fb}' +
-      'tr{page-break-inside:avoid}thead{display:table-header-group}' +
-      '</style></head><body><h3>' + escH(d.title) + '</h3><table><thead>' + tr(rows[0] || []) + tr(rows[1] || []) + '</thead><tbody>' +
-      rows.slice(2).map((r, i) => tr(r, i === 0 ? 'tot' : '')).join('') + '</tbody></table></body></html>';
+    const rows = d.rows || [], n = (rows[0] || []).length, land = n > 15;
+    const fs = n > 22 ? 6.5 : n > 17 ? 7.5 : n > 14 ? 8.5 : 10;
+    const tr = (r, tag, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + r.map(x => '<' + tag + '>' + escH(x) + '</' + tag + '>').join('') + '</tr>';
+    const css = '@page{size:A4 ' + (land ? 'landscape' : 'portrait') + ';margin:9mm 8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#112756}' +
+      '.hd{display:flex;justify-content:space-between;align-items:center;background:#112756;color:#fff;border-radius:6px;padding:9px 14px;margin-bottom:8px}' +
+      '.co{font-size:22px;font-weight:700;letter-spacing:.22em}.co small{display:block;font-size:8px;letter-spacing:.12em;font-weight:400;opacity:.85;margin-top:2px}' +
+      '.ti{text-align:right}.ti b{font-size:15px;letter-spacing:.04em}.ti div{font-size:9px;opacity:.9;margin-top:2px}' +
+      'table{border-collapse:collapse;width:100%;font-size:' + fs + 'px;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}' +
+      'th,td{border:.6px solid #b4c1e0;padding:' + (fs > 8 ? 3.5 : 2.2) + 'px 2px;text-align:center;overflow:hidden}' +
+      'tr.h1 th{background:#112756;color:#fff;font-size:' + (fs - 0.5) + 'px}tr.h2 th{background:#dbe5fa;color:#112756;font-weight:600;font-size:' + (fs - 1.5) + 'px}' +
+      'tr.h3 th{background:#6f9bf0;color:#0a1630;font-weight:700}' +
+      'th:first-child,td:first-child{width:' + (fs > 8 ? 34 : 26) + 'px}tbody tr:nth-child(even) td{background:#f0f4fc}tbody td:first-child{background:#dbe5fa!important;font-weight:700}' +
+      'td:last-child,th:last-child{background:#e6edfb!important;font-weight:700}tr.h1 th:last-child{background:#0a1630!important;color:#fff}tr.h3 th:last-child{background:#112756!important;color:#fff}' +
+      '.ft{display:flex;justify-content:space-between;font-size:8px;color:#6a7aa3;margin-top:6px}';
+    const ttl = d.title || d.fileName || '';
+    return '<!doctype html><html><head><meta charset="utf-8"><title>' + escH(d.fileName || ttl) + '</title><style>' + css + '</style></head><body>' +
+      '<div class="hd"><div class="co">TEKYA<small>SARL TEKYA ALUMINIUM PVC</small></div><div class="ti"><b>' + escH((d.code ? d.code + ' ' : '') + (d.key || '')) + '</b><div>' + escH(d.project || ttl) + '</div></div></div>' +
+      '<table><thead>' + tr(rows[0] || [], 'th', 'h1') + tr(rows[1] || [], 'th', 'h2') + tr(rows[2] || [], 'th', 'h3') + '</thead><tbody>' +
+      rows.slice(3).map(r => tr(r, 'td')).join('') + '</tbody></table>' +
+      '<div class="ft"><span>TEKYA</span><span>' + new Date().toLocaleDateString('fr-FR') + '</span></div></body></html>';
   }
   const safeName = s => String(s == null ? '' : s).replace(/[\\\/:*?"<>|]/g, '-').trim() || 'TABLEAU';
 
   register('apiPrintPdf', async d => {
     if (!d || d.mode !== 'pdf' || !N.isElectron) return origCall('apiPrintPdf', d);
-    const res = await N.pdf(tableHTML(d), 'TABLEAUX', safeName(d.fileName || d.title), {root: 'TABLEAUX', landscape: true});
+    const nm = safeName(d.fileName || d.title), land = ((d.rows || [])[0] || []).length > 15;
+    const res = await N.pdf(tableHTML(d), safeName(d.code || 'PROJET'), nm, {root: 'TABLEAUX', landscape: land, replacePrefix: nm});
     return {url: res.url, path: res.path, name: res.name};
   });
 
