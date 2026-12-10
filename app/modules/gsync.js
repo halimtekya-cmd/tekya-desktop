@@ -82,6 +82,7 @@
       const r = await NAT.gsync(c.url, c.token, Object.assign({v: 1, data: db.data, fact: db.fact || []}, extras()), !!force);
       const info = r.rebuilt + ' feuille(s) régénérée(s)' + (r.remaining ? ', ' + r.remaining + ' restante(s)' : '');
       setCfg({last: new Date().toISOString(), lastInfo: info});
+      try { await pushBons(true); } catch (e) {}   /* bons de commande / livraison : fichier Drive à part */
       if (r.extraError) status('Projets envoyés, mais pas les commandes / images : ' + r.extraError, 'bad');
       else if (r.errors && r.errors.length) status('Terminé avec erreurs : ' + r.errors.join(' | '), 'bad');
       else if (r.remaining) status('Données envoyées. ' + info + ' : cliquez encore une fois pour terminer.', 'bad');
@@ -140,5 +141,38 @@
   }).observe(document.getElementById('app') || document.body, {childList: true, subtree: true});
   try { inject(); } catch (e) {}
 
-  window.__gsync = {run, dialog};
+  /* ---------- bons de commande + bons de livraison → TEKYA_BONS.json (Drive), pour TEKYA DIRECTION ---------- */
+  function bonsPayload() {
+    const o = N && N.get('orders'), l = N && N.get('livraisons');
+    return {
+      v: 1, at: new Date().toISOString(),
+      orders: ((o && Array.isArray(o.list)) ? o.list : []).map(r => ({id: r.id, pid: r.pid, name: r.name, date: r.date, blocs: r.blocs, code: r.code, ts: r.ts, spec: r.spec})),
+      livs: ((l && Array.isArray(l.list)) ? l.list : []).map(r => ({id: r.id, pid: r.pid, no: r.no, date: r.date, lines: r.lines, ts: r.ts}))
+    };
+  }
+  let bonsBusy = false, bonsTimer = null;
+  async function pushBons(quiet) {
+    const c = cfg(), NAT = window.tekyaNative;
+    if (!c.url || !c.token || !NAT || !NAT.gcall) return false;
+    const b = bonsPayload();
+    if (!b.orders.length && !b.livs.length && !c.bonsAt) return false;   /* protection : jamais d'envoi à vide la première fois */
+    if (bonsBusy) { schedule(); return false; }
+    bonsBusy = true;
+    try {
+      const r = await NAT.gcall(c.url, c.token, 'apiPushBons', [b]);
+      setCfg({bonsAt: new Date().toISOString()});
+      if (!quiet) status('✓ Bons envoyés à Google Drive (' + r.orders + ' commandes, ' + r.livs + ' livraisons)', 'ok');
+      return true;
+    } catch (e) {
+      status('Bons non envoyés à Google Drive : ' + String(e && e.message ? e.message : e).replace(/^Error invoking remote method 'gcall': (Error: )?/, '') + ' — ils partiront au prochain envoi (bouton « Mettre à jour Google Sheet »).', 'bad');
+      return false;
+    } finally { bonsBusy = false; }
+  }
+  function schedule() { clearTimeout(bonsTimer); bonsTimer = setTimeout(() => { pushBons(false); }, 2500); }
+  if (N && !N.__bonsHook) {   /* tout enregistrement de commandes / livraisons déclenche l'envoi (2,5 s après le dernier) */
+    const orig = N.set; N.__bonsHook = true;
+    N.set = function (name) { const r = orig.apply(this, arguments); if (name === 'orders' || name === 'livraisons') schedule(); return r; };
+  }
+
+  window.__gsync = {run, dialog, pushBons};
 })();

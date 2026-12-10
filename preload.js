@@ -68,6 +68,8 @@ window.tekyaNative = {
   },
   seed() { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'app', 'modules', 'schema-seed.json'), 'utf8')); } catch (e) { return null; } },
   pdf(html, folder, name, opts) { return ipcRenderer.invoke('pdf', { html, folder, name, opts }); },
+  theme(mode) { return ipcRenderer.invoke('theme', mode); },
+  gcall(url, token, fn, args) { return ipcRenderer.invoke('gcall', { url, token, fn, args }); },
   trash(p) { return ipcRenderer.invoke('trash', p); },
   open(p) { return ipcRenderer.invoke('openfile', p); },
   backupSave(name, content) { return ipcRenderer.invoke('backup-save', { name, content }); },
@@ -83,7 +85,7 @@ window.addEventListener('DOMContentLoaded', () => {
     s.textContent = "@font-face{font-family:'Cairo';font-weight:200 900;src:url('" + pathToFileURL(f).href + "') format('woff2')}";
     document.head.appendChild(s);
   }
-  ['bridge.js', 'schema.js', 'commandes.js', 'facturation.js','soustraitants.js', 'livraison.js', 'rapport.js', 'gsync.js', 'veille.js', 'groupes.js'].forEach(name => {
+  ['bridge.js', 'schema.js', 'commandes.js', 'facturation.js','soustraitants.js', 'livraison.js', 'rapport.js', 'gsync.js', 'veille.js', 'groupes.js', 'theme.js'].forEach(name => {
     try {
       const code = fs.readFileSync(path.join(__dirname, 'app', 'modules', name), 'utf8');
       const s = document.createElement('script');

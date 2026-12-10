@@ -2,3 +2,6 @@
 
 
 Projet spécial (facturation) : case « Projet spécial » dans « 1) Valeur du projet et phases » ; table des types de logements (nombre, prix TTC, élément de référence, quantité par logement, réalisés manuels facultatifs). Un même élément de référence ne peut pas servir à deux types. Après mise à jour : « Mettre à jour Google Sheet » pour que l'appli Direction reçoive les types.
+
+
+Bons → Drive : chaque bon de commande / de livraison enregistré, modifié ou supprimé est envoyé automatiquement (2,5 s plus tard) dans TEKYA_BONS.json (Drive). Il faut le nouveau Sync.gs + la ligne `apiPushBons: apiPushBons,` dans API_FN. Bouton ☀/🌙 dans la barre du haut : mode sombre par défaut, choix mémorisé.

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL, fileURLToPath } = require('url');
@@ -74,6 +74,26 @@ ipcMain.handle('openfile', async (_e, p) => {
 });
 
 /* Mise à jour du Google Sheet : POST vers le Web App Apps Script (api.gs → apiPushAll) */
+/* thème : le programme suit prefers-color-scheme ; nativeTheme le fixe (sombre par défaut, choix mémorisé par la page) */
+nativeTheme.themeSource = 'dark';
+ipcMain.handle('theme', (_e, mode) => { nativeTheme.themeSource = mode === 'light' ? 'light' : 'dark'; return nativeTheme.themeSource; });
+
+/* appel court d'une fonction du Web App (ex. apiPushBons : bons de commande / de livraison → Drive) */
+ipcMain.handle('gcall', async (_e, { url, token, fn, args }) => {
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(String(url || ''))) throw new Error('Lien Web App invalide');
+  if (!/^api[A-Za-z]+$/.test(String(fn || ''))) throw new Error('Fonction invalide');
+  const res = await fetch(url, {
+    method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(90000),
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token, fn, args: Array.isArray(args) ? args : [] })
+  });
+  const txt = await res.text();
+  let out;
+  try { out = JSON.parse(txt); } catch (e) { throw new Error('Réponse inattendue de Google (HTTP ' + res.status + ').'); }
+  if (!out.ok) throw new Error(out.error === 'Unknown function' ? fn + ' absent : collez le nouveau Sync.gs, ajoutez la ligne dans API_FN et publiez une nouvelle version.' : out.error === 'Unauthorized' ? 'Jeton (APP_TOKEN) refusé.' : out.error);
+  return out.data;
+});
+
 ipcMain.handle('gsync', async (_e, { url, token, db, force }) => {
   if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(String(url || ''))) throw new Error('Lien Web App invalide (doit commencer par https://script.google.com/)');
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7 * 60 * 1000);
