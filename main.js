@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, nativeTheme, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL, fileURLToPath } = require('url');
@@ -133,7 +133,31 @@ function createWindow() {
       win.webContents.toggleDevTools();
     }
   });
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  /* fenêtre « Tableaux » (aperçu pendant la commande) : l'application à gauche, l'aperçu à droite */
+  let vwPrev = null;
+  win.webContents.on('did-create-window', (child, { frameName }) => {
+    if (frameName !== 'tekya_vw') return;
+    child.setMenuBarVisibility(false);
+    child.on('closed', () => {
+      if (vwPrev && !win.isDestroyed()) { try { if (vwPrev.max) win.maximize(); else win.setBounds(vwPrev.b); } catch (e) {} }
+      vwPrev = null;
+    });
+  });
+  win.on('closed', () => { BrowserWindow.getAllWindows().forEach(w => { try { w.close(); } catch (e) {} }); });
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (frameName === 'tekya_vw' && (url === 'about:blank' || url === '')) {
+      const wa = screen.getDisplayMatching(win.getBounds()).workArea;
+      if (!vwPrev) vwPrev = { max: win.isMaximized(), b: win.getBounds() };
+      if (win.isFullScreen()) win.setFullScreen(false);
+      if (win.isMaximized()) win.unmaximize();
+      const half = Math.floor(wa.width / 2);
+      win.setBounds({ x: wa.x, y: wa.y, width: half, height: wa.height });
+      return { action: 'allow', overrideBrowserWindowOptions: {
+        x: wa.x + half, y: wa.y, width: wa.width - half, height: wa.height, minWidth: 380, minHeight: 400,
+        title: 'TEKYA – Tableaux', autoHideMenuBar: true, backgroundColor: '#06112d',
+        icon: path.join(__dirname, 'build', 'icon.ico')
+      } };
+    }
     if (url.startsWith('blob:')) {   // page d'impression générée par l'application
       return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { contextIsolation: true } } };
     }

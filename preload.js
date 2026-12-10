@@ -1,5 +1,7 @@
 /* Stockage dans des fichiers JSON (AppData) au lieu du seul localStorage du navigateur,
    copie de sécurité quotidienne, API native (PDF, corbeille) et injection des modules SCHEMA / Commandes. */
+/* fenêtre d'aperçu « Tableaux » (about:blank ouverte par l'application) : rien à charger, c'est la page principale qui la remplit */
+if (location.protocol === 'about:' && window.opener) return;
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
