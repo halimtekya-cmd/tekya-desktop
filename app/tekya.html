@@ -161,17 +161,36 @@ td select.inp{padding:7px 8px;text-align:center}
 td.rest{font-weight:800;color:var(--err)}
 td.okc{font-weight:800;color:var(--brand)}
 .tfix td:first-child,.tfix th:first-child{position:static}
-.tfix.cmdt td:first-child,.tfix.cmdt th:first-child{position:sticky;inset-inline-start:0;z-index:2;background:var(--surface);min-width:120px}
-.tfix.cmdt th:first-child{background:var(--surface2)}
-.tfix.cmdt td,.tfix.cmdt th{text-align:center;vertical-align:middle}
-.tfix.cmdt td:first-child{text-align:start}
-.cmdt input.num{width:72px;min-width:60px;padding:6px 4px}
-.cmdt .cr{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
-.cmdt .cr b{color:var(--brand)}
-.cmdt .cr.z b{color:var(--err)}
-.cmdt td.ctot{font-weight:800;color:var(--brand);font-size:16px}
-.cmdt .btn.sm{padding:4px 8px;font-size:12px;margin-top:6px}
-.cmdt .lg{display:block;font-size:11px;color:var(--err);margin-top:2px}
+/* Commande : éléments en colonnes (code seul), blocs en lignes ; en-tête, colonne BLOC et total figés */
+.cmdw{overflow:auto;max-height:calc(100vh - 290px);max-height:calc(100dvh - 290px);min-height:240px;border:1px solid var(--line);border-radius:14px;margin-top:12px}
+table.cmdt{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.cmdt th,.cmdt td{padding:5px 3px;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--line);border-inline-start:1px solid var(--line)}
+.cmdt thead th{position:sticky;top:0;z-index:3;background:var(--surface2);color:var(--ink);font-weight:800;font-size:12px;padding:8px 2px;white-space:normal;word-break:break-word;line-height:1.2}
+.cmdt thead th small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:2px}
+.cmdt thead th small.lg{color:var(--err)}
+.cmdt thead th.on{color:var(--brand);box-shadow:inset 0 -3px 0 var(--brand)}
+.cmdt th.bh,.cmdt td.bh{position:sticky;inset-inline-start:0;z-index:2;background:var(--surface);width:78px;font-weight:800;text-align:center;border-inline-start:0;border-inline-end:2px solid var(--line)}
+.cmdt thead th.bh{z-index:4;background:var(--surface2)}
+.cmdt tfoot td{position:sticky;bottom:0;z-index:3;background:var(--surface2);font-weight:800;color:var(--brand);font-size:15px;border-top:2px solid var(--line);border-bottom:0}
+.cmdt tfoot td.bh{z-index:4;background:var(--surface2);font-size:12px}
+.cmdt td.ce input.num{width:100%;min-width:0;padding:5px 2px;text-align:center;font-size:14px;font-weight:700}
+.cmdt td.ce .cr{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.cmdt td.ce .cr b{color:var(--brand)}
+.cmdt td.ce.na{color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 6px,var(--surface2) 6px 12px)}
+.cmdt td.ce.pt{background:#fff1e3}
+.cmdt td.ce.pt .cr b{color:#c2410c}
+.cmdt td.ce.dn{background:#f59e0b2e;background:color-mix(in srgb,#f97316 30%,var(--surface))}
+.cmdt td.ce.dn .cr{color:#c2410c;font-weight:800}
+.cmdt td.ce.dn input.num:disabled{background:transparent;border-color:transparent;color:#c2410c}
+.cmdt td.ce.dr input.num{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb33}
+.cmdt tbody tr:hover td{filter:brightness(.97)}
+body.vcmd main,body.vcmd .topbar .in{max-width:none}
+body.vcmd main{padding-inline:12px}
+.cmdbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.cmdbar .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-inline-start:auto}
+.lgd i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-inline-end:4px;border:1px solid var(--line)}
+.lgd i.dn{background:#f97316}.lgd i.pt{background:#fed7aa}.lgd i.dr{background:#fff;border:2px solid #2563eb}.lgd i.bd{background:#e7dccd;border-inline-start:4px solid #c2410c}
+@media (prefers-color-scheme: dark){.cmdt td.ce.pt{background:#3a2412}.lgd i.bd{background:#3b3127}}
 /* fenêtre PROPOSER / REALISER */
 .modal.vwm{padding:0;place-items:stretch}
 .modal .box.vwbox{max-width:none;width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
@@ -222,6 +241,20 @@ table.vwt{border-collapse:separate;border-spacing:0;width:100%;min-width:max-con
 .vwt2 .el2 .th{width:64px;height:64px}
 .vwt2 .el2 .en{font-size:12px;text-align:center}
 .vwt2 thead th{text-transform:none}
+/* aperçu : éléments commandés (orange), blocs terminés (ligne ombrée), saisie en cours (bleu) */
+.vwt td.c.od{background:color-mix(in srgb,#f97316 30%,var(--surface));color:#c2410c}
+.vwt td.c.op{background:#fff1e3;color:#9a3412}
+.vwt td.c .dr{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:99px;background:#2563eb;color:#fff;font-size:11px;font-weight:800}
+.vwt tr.bd td{background:#efe6da;color:#7c5a3c}
+.vwt tr.bd td.c.od,.vwt tr.bd td.c.ok{background:#e9d8c4;color:#9a3412}
+.vwt tr.bd td:first-child{box-shadow:inset 5px 0 0 #c2410c}
+[dir=rtl] .vwt tr.bd td:first-child{box-shadow:inset -5px 0 0 #c2410c}
+.vwt tr.bd td:first-child b::after{content:" ✓";color:#c2410c}
+.vwt tr.bd:hover td{background:#e6d9c8}
+.vwlg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:6px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
+@media (prefers-color-scheme: dark){.vwt td.c.op{background:#3a2412;color:#fdba74}.vwt tr.bd td{background:#2e261e;color:#d6bfa6}.vwt tr.bd td.c.od,.vwt tr.bd td.c.ok{background:#4a3320;color:#fdba74}.vwt tr.bd:hover td{background:#372d23}}
+body.vwwin{margin:0;overflow:hidden}
+body.vwwin .vwbox{width:100vw;height:100vh;display:flex;flex-direction:column;overflow:hidden;position:relative;background:var(--bg)}
 .vwzoom{position:absolute;inset:0;background:rgba(10,16,28,.82);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;cursor:zoom-out}
 .vwzoom .im{background:#fff;border-radius:16px;padding:14px;max-width:92%;max-height:74%;display:grid;place-items:center}
 .vwzoom img{max-width:100%;max-height:60vh;object-fit:contain;display:block}
@@ -2125,7 +2158,7 @@ const I18N = {
     cmdBtn:'طلب', ordersBtn:'الطلبات', cmdT:'طلب جديد (Commande)',
     cmdSub:'اختر التاريخ ثم أدخل في كل خلية (عنصر × بلوك) الكمية المطلوبة؛ المجموع هو كمية العنصر في الطلب. تحت كل خلية المتبقي = PROPOSER − ما طُلب سابقاً. الحد الأقصى 5 عناصر.',
     cDate:'التاريخ', cBlocs:'البلوكات', cAll:'تحديد الكل', cNone:'إلغاء التحديد', cItems:'العناصر وكمياتها',
-    cCount:'{n} / 6 عناصر', cMax:'لا يمكن طلب أكثر من 6 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', vwBtn:'عرض الجداول', vwProg:'التقدم', vwNoImg:'لا توجد صورة', cRest:'المتبقي', cTot:'المجموع', cFill:'املأ المتبقي', cLegacy:'طلبات قديمة بلا تفصيل: {n}', cLoadErr:'تعذر تحميل الكميات المتبقية', cNeedBloc:'اختر بلوكاً واحداً على الأقل.',
+    cCount:'{n} / 6 عناصر', cMax:'لا يمكن طلب أكثر من 6 عناصر.', cOver:'الكمية تتجاوز المطلوب في PROPOSER (الحد الأقصى: {m}).', cMaxQ:'الحد الأقصى', vwBtn:'عرض الجداول', vwProg:'التقدم', vwNoImg:'لا توجد صورة', cRest:'المتبقي', cTot:'المجموع', cFill:'املأ المتبقي', cLegacy:'طلبات قديمة بلا تفصيل: {n}', cLoadErr:'تعذر تحميل الكميات المتبقية', cNeedBloc:'اختر بلوكاً واحداً على الأقل.', cShowDone:'إظهار البلوكات المنتهية ({n})', cHideDone:'إخفاء البلوكات المنتهية', cAllDone:'كل البلوكات طُلبت بالكامل.', lgDone:'مطلوب بالكامل', lgPart:'مطلوب جزئياً', lgDraft:'الطلب الحالي', lgBDone:'بلوك منتهٍ', vwCmd:'COMMANDÉ',
     cNeedItem:'أدخل كمية عنصر واحد على الأقل.', cNeedDate:'اختر التاريخ.', cSend:'إدخال', cSending:'جارٍ إنشاء الطلب…',
     cOk:'تم إنشاء الطلب وحفظه (PDF)', cErr:'تعذّر إنشاء الطلب', cPicPh:'رقم الصورة (SCHEMA)',
     ordT:'الطلبات المحفوظة', ordEmpty:'لا توجد طلبات محفوظة.', ordOpen:'فتح / طباعة', ordDelConfirm:'حذف هذا الطلب (PDF)؟',
@@ -2185,7 +2218,7 @@ elemBtn:'ELEMENT', elT:'العناصر', elSub:'اضغط على عنصر لعر�
     cmdBtn:'Commande', ordersBtn:'Commandes', cmdT:'Nouvelle commande',
     cmdSub:'Choisissez la date, puis saisissez la quantité dans chaque case (élément × bloc) ; le total est la quantité de l\'élément dans la commande. Sous chaque case : reste = PROPOSER − déjà commandé. Maximum 5 éléments.',
     cDate:'Date', cBlocs:'Blocs', cAll:'Tout sélectionner', cNone:'Tout désélectionner', cItems:'Éléments et quantités',
-    cCount:'{n} / 6 éléments', cMax:'Maximum 6 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', vwBtn:'Tableaux', vwProg:'Avancement', vwNoImg:'Pas d\'image', cRest:'Reste', cTot:'Total', cFill:'Remplir le reste', cLegacy:'Anciennes commandes sans détail : {n}', cLoadErr:'Impossible de charger les quantités restantes', cNeedBloc:'Sélectionnez au moins un bloc.',
+    cCount:'{n} / 6 éléments', cMax:'Maximum 6 éléments par commande.', cOver:'Quantité supérieure à PROPOSER (maximum : {m}).', cMaxQ:'Maximum', vwBtn:'Tableaux', vwProg:'Avancement', vwNoImg:'Pas d\'image', cRest:'Reste', cTot:'Total', cFill:'Remplir le reste', cLegacy:'Anciennes commandes sans détail : {n}', cLoadErr:'Impossible de charger les quantités restantes', cNeedBloc:'Sélectionnez au moins un bloc.', cShowDone:'Afficher les blocs terminés ({n})', cHideDone:'Masquer les blocs terminés', cAllDone:'Tous les blocs sont entièrement commandés.', lgDone:'Commandé', lgPart:'Commandé en partie', lgDraft:'Commande en cours', lgBDone:'Bloc terminé', vwCmd:'COMMANDÉ',
     cNeedItem:'Saisissez la quantité d\'au moins un élément.', cNeedDate:'Choisissez la date.', cSend:'Valider', cSending:'Création de la commande…',
     cOk:'Commande créée et enregistrée (PDF)', cErr:'Échec de la création de la commande', cPicPh:'N° image (SCHEMA)',
     ordT:'Commandes enregistrées', ordEmpty:'Aucune commande enregistrée.', ordOpen:'Ouvrir / Imprimer', ordDelConfirm:'Supprimer cette commande (PDF) ?',
@@ -2904,7 +2937,23 @@ const cmdRowRoom = (C, i) => { const r = C.rem && C.rem[i]; return !r || r.remai
 const cmdCap = (C, i, b) => Math.max(0, Math.min(cmdRoom(C, i, b), cmdRowRoom(C, i) - (cmdSum(C, i) - cmdCell(C, i, b))));
 const fmtN = n => n === Infinity ? '∞' : n;
 const cmdLocked = (C, i, b) => cmdRoom(C, i, b) <= 0 || cmdRowRoom(C, i) <= 0;
+/* état d'une case : na = rien à commander (PROPOSER 0), dn = entièrement commandée (orange), pt = commandée en partie */
+const cmdRB = (C, i, b) => C.rem && C.rem[i] && C.rem[i].blocs[b];
+function cmdSt(C, i, b) {
+  const r = cmdRB(C, i, b);
+  if (r && r.proposer != null && r.proposer <= 0) return 'na';
+  if (cmdLocked(C, i, b)) return 'dn';
+  return r && r.ordered > 0 ? 'pt' : '';
+}
+/* bloc terminé : plus rien à commander dans aucun élément */
+const cmdBlocDone = (C, b, ni) => { for (let i = 0; i < ni; i++) { const s = cmdSt(C, i, b); if (s !== 'na' && s !== 'dn') return false; } return true; };
 
+/* code court de l'élément : « DBS4-F1 » → « F1 » (préfixe du code projet retiré, nom complet dans l'infobulle) */
+function cmdCode(p, i) {
+  const n = String(p.items[i] || '').trim(), c = String(p.code || '').trim();
+  if (c && n.toUpperCase().startsWith(c.toUpperCase())) { const r = n.slice(c.length).replace(/^[\s\-_./]+/, ''); if (r) return r; }
+  return n;
+}
 function cmdHTML() {
   const p = realProject(), C = state.cm;
   if (!p || !C) return `<div class="card empty"><button class="btn primary" data-act="home">${t('backHome')}</button></div>`;
@@ -2913,36 +2962,50 @@ function cmdHTML() {
       <div class="wname" dir="auto">${esc(p.name)} <span class="chip">${esc(p.code)}</span></div><button class="btn sm" type="button" data-act="vw" data-id="${esc(p.id)}" style="margin-inline-start:auto">${ico(IC.sheet)} ${t('vwBtn')}</button></div>`;
   if (C.loading || !C.rem) return head + `<section class="card"><h2>${t('cmdT')}</h2><div class="empty"><div class="spin"></div><p class="sub">${t('loading')}</p></div></section>`;
   const nb = NB(p), ni = NI(p), full = cmdCount() >= 6;
-  const th = Array.from({length:nb}, (_, b) => `<th>Bloc ${b + 1}</th>`).join('');
-  let rows = '';
-  for (let i = 0; i < ni; i++) {
-    const R = C.rem[i], sum = cmdSum(C, i);
+  /* en-tête : code de l'élément seulement + reste total */
+  const th = Array.from({length:ni}, (_, i) => {
+    const R = C.rem[i], rr = cmdRowRoom(C, i);
+    const tip = esc(p.items[i]) + (p.dims && p.dims[i] ? ' · ' + esc(p.dims[i]) : '') + (rr === Infinity ? '' : ' — ' + t('cRest') + ' : ' + rr);
+    return `<th data-ch="${i}" class="${cmdSum(C, i) ? 'on' : ''}" title="${tip}" dir="ltr">${esc(p.items[i])}<small>${rr === Infinity ? '' : rr}</small>${R && R.legacy ? `<small class="lg" title="${esc(t('cLegacy', {n:R.legacy}))}">⚠ ${R.legacy}</small>` : ''}</th>`;
+  }).join('');
+  let rows = '', hid = 0;
+  for (let b = 0; b < nb; b++) {
+    if (cmdBlocDone(C, b, ni)) { hid++; if (!C.showDone) continue; }
     let cells = '';
-    for (let b = 0; b < nb; b++) {
-      const room = cmdRoom(C, i, b), v = cmdCell(C, i, b);
-      cells += `<td><input class="inp num" data-cf="qc" data-i="${i}" data-b="${b}" inputmode="numeric" value="${v ? v : ''}" placeholder="0" autocomplete="off" ${(cmdLocked(C, i, b) && !v) || (full && !sum) ? 'disabled' : ''}>
-        <span class="cr ${room <= 0 ? 'z' : ''}">${t('cRest')} : <b>${fmtN(room)}</b></span></td>`;
+    for (let i = 0; i < ni; i++) {
+      const st = cmdSt(C, i, b);
+      if (st === 'na') { cells += '<td class="ce na">–</td>'; continue; }
+      const v = cmdCell(C, i, b), room = cmdRoom(C, i, b), dis = (cmdLocked(C, i, b) && !v) || (full && !cmdSum(C, i));
+      cells += `<td class="ce ${st}${v ? ' dr' : ''}" title="${esc(p.items[i])} — BLOC ${b + 1} — ${t('cRest')} : ${fmtN(room)}"><input class="inp num" data-cf="qc" data-i="${i}" data-b="${b}" inputmode="numeric" value="${v ? v : ''}" placeholder="${st === 'dn' ? '✓' : '0'}" autocomplete="off" ${dis ? 'disabled' : ''}>${st === 'dn' ? '' : `<span class="cr"><b>${fmtN(room)}</b></span>`}</td>`;
     }
-    const lg = R && R.legacy ? `<span class="lg">${t('cLegacy', {n:R.legacy})}</span>` : '';
-    rows += `<tr><td dir="auto">${elLabel(p, i)}${lg}<br><button class="btn sm" type="button" data-act="cmdfill" data-i="${i}" ${full && !sum ? 'disabled' : ''}>${t('cFill')}</button></td>${cells}<td class="ctot" data-ctot="${i}">${sum || ''}</td></tr>`;
+    rows += `<tr><td class="bh">BLOC ${b + 1}</td>${cells}</tr>`;
   }
+  if (!rows) rows = `<tr><td colspan="${ni + 1}" class="sub" style="padding:24px">${t('cAllDone')}</td></tr>`;
+  const foot = Array.from({length:ni}, (_, i) => `<td data-ctot="${i}">${cmdSum(C, i) || ''}</td>`).join('');
   return head + `
-    <section class="card"><h2>${t('cmdT')}</h2><p class="sub">${t('cmdSub')}</p>
-      <label class="field" style="max-width:260px"><span>${t('cDate')}</span><input class="inp" type="date" data-cf="date" value="${esc(C.d)}"></label>
-      <div class="sec-t">${t('cItems')} <span class="chip" id="cCount">${t('cCount', {n:cmdCount()})}</span></div>
-      <div class="tw"><table class="tfix cmdt"><thead><tr><th>${t('colEl')}</th>${th}<th>${t('cTot')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <section class="card"><h2>${t('cmdT')}</h2>
+      <div class="cmdbar">
+        <label class="field" style="max-width:220px;margin:0"><span>${t('cDate')}</span><input class="inp" type="date" data-cf="date" value="${esc(C.d)}"></label>
+        <span class="chip" id="cCount">${t('cCount', {n:cmdCount()})}</span>
+        ${hid ? `<button class="btn sm" type="button" data-act="cmdshow">${C.showDone ? t('cHideDone') : t('cShowDone', {n:hid})}</button>` : ''}
+        <div class="lgd"><span><i class="dn"></i>${t('lgDone')}</span><span><i class="pt"></i>${t('lgPart')}</span><span><i class="dr"></i>${t('lgDraft')}</span></div>
+      </div>
+      <div class="cmdw"><table class="cmdt"><thead><tr><th class="bh">BLOC</th>${th}</tr></thead><tbody>${rows}</tbody>
+        <tfoot><tr><td class="bh">${t('cTot')}</td>${foot}</tr></tfoot></table></div>
       <div class="actions" style="justify-content:flex-end"><button class="btn primary" data-act="sendcmd">${ico(IC.check)} ${t('cSend')}</button></div></section>`;
 }
 function cmdRefresh() {
   const C = state.cm; if (!C || !C.rem) return;
   const n = cmdCount(), full = n >= 6;
   document.querySelectorAll('[data-cf=qc]').forEach(el => {
-    const i = +el.dataset.i, b = +el.dataset.b;
-    el.disabled = !toInt(el.value) && (cmdLocked(C, i, b) || (full && !cmdSum(C, i)));
+    const i = +el.dataset.i, b = +el.dataset.b, v = toInt(el.value);
+    el.disabled = !v && (cmdLocked(C, i, b) || (full && !cmdSum(C, i)));
+    const td = el.closest('td'); if (td) td.classList.toggle('dr', !!v);
   });
-  document.querySelectorAll('[data-act=cmdfill]').forEach(el => { el.disabled = full && !cmdSum(C, +el.dataset.i); });
+  document.querySelectorAll('[data-ch]').forEach(el => { el.classList.toggle('on', !!cmdSum(C, +el.dataset.ch)); });
   document.querySelectorAll('[data-ctot]').forEach(el => { el.textContent = cmdSum(C, +el.dataset.ctot) || ''; });
   const c = $('#cCount'); if (c) c.textContent = t('cCount', {n});
+  if (state.vw && state.vw.win) renderModal();   /* aperçu à côté : mis à jour pendant la saisie */
 }
 /* charge PROPOSER − déjà commandé pour chaque élément et bloc, puis affiche la grille */
 async function cmdLoad(C, id) {
@@ -2955,19 +3018,6 @@ async function cmdLoad(C, id) {
     toast(t('cLoadErr') + ' : ' + e.message, 'err');
     state.cm = null; state.view = 'orders'; loadOrders();
   }
-}
-/* remplit chaque case avec son reste (dans la limite du reste total de l'élément) */
-function cmdFill(i) {
-  const p = realProject(), C = state.cm; if (!p || !C || !C.rem) return;
-  const prev = C.qb[i]; C.qb[i] = {};
-  let left = cmdRowRoom(C, i);
-  for (let b = 0; b < NB(p); b++) {
-    const v = Math.min(cmdRoom(C, i, b), left);
-    if (v === Infinity) continue;
-    if (v > 0) { C.qb[i][b] = v; left -= v; }
-  }
-  if (cmdCount() > 6) { C.qb[i] = prev || {}; toast(t('cMax'), 'err'); return; }
-  const y = window.scrollY; render(); window.scrollTo({top:y});
 }
 function onCmdField(e) {
   const el = e.target, f = el.dataset && el.dataset.cf, C = state.cm; if (!f || !C) return;
@@ -3006,7 +3056,9 @@ async function sendCmd() {
   toast(t('cSending'));
   try {
     await api.call('apiCreateOrder', p.id, {date:C.d, items});
-    toast(t('cOk')); state.cm = null; state.view = 'orders'; state.saving = false; await loadOrders();
+    toast(t('cOk')); state.cm = null; state.view = 'orders'; state.saving = false;
+    if (state.vw && String(state.vw.id) === String(p.id)) vwLoadRem(state.vw);
+    await loadOrders();
   } catch (e) { toast(t('cErr') + ' : ' + e.message, 'err'); if (btn) btn.disabled = false; }
   finally { state.saving = false; }
 }
@@ -3412,8 +3464,9 @@ function doPrint(mode) {
 }
 function renderModal() {
   const m = $('#modal'), pm = state.pm;
+  if (state.vw && state.vw.win) { if (state.vw.win.closed) state.vw = null; else vwPaint(state.vw); }
   if (state.sm) { m.innerHTML = spModalHTML(); spPreview_(); return; }
-  if (state.vw) { m.innerHTML = vwHTML(); return; }
+  if (state.vw && !state.vw.win) { m.innerHTML = vwHTML(); return; }
   if (!pm) { m.innerHTML = ''; return; }
   const p = state.projects.find(x => x.id === pm.id); if (!p) { m.innerHTML = ''; return; }
   m.innerHTML = `<div class="modal" id="modalBg"><div class="box">
@@ -3435,6 +3488,7 @@ function renderHeader() {
 }
 function render() {
   document.body.classList.toggle('onlogin', state.view === 'login');
+  document.body.classList.toggle('vcmd', state.view === 'cmd');
   app.innerHTML = state.view === 'login' ? loginHTML()
     : state.view === 'home' ? homeHTML()
     : state.view === 'project' ? projectHTML()
@@ -3656,24 +3710,55 @@ async function vwLoadImgs(V, p) {
     V.imgs = r || {}; renderModal();
   } catch (e) { /* sans images : les cases vides restent affichées */ }
 }
-function vwHTML() {
+/* commandes déjà passées (apiOrderRemaining) : éléments commandés en orange, blocs terminés ombrés */
+async function vwLoadRem(V) {
+  try { const r = await api.call('apiOrderRemaining', V.id); if (state.vw !== V) return; V.rem = r || []; renderModal(); }
+  catch (e) { /* sans commandes : aperçu normal */ }
+}
+/* quantité en cours de saisie dans l'écran Commande du même projet (pas encore enregistrée) */
+const vwDraft = (V, i, b) => { const C = state.cm; return C && C.rem && state.view === 'cmd' && String(state.rid) === String(V.id) ? cmdCell(C, i, b) : 0; };
+const vwOrd = (V, i, b) => (V.rem && V.rem[i] && V.rem[i].blocs[b]) || null;
+function vwCellSt(V, i, b) {
+  const r = vwOrd(V, i, b); if (!r || r.proposer == null || r.proposer <= 0) return '';
+  const row = V.rem[i];
+  return r.remaining <= 0 || (row.remaining != null && row.remaining <= 0) ? 'od' : r.ordered > 0 ? 'op' : '';
+}
+function vwBlocDone(V, b, ni) {
+  if (!V.rem) return false;
+  let any = false;
+  for (let i = 0; i < ni; i++) {
+    const r = vwOrd(V, i, b); if (!r || r.proposer == null) return false;
+    if (r.proposer <= 0) continue;
+    any = true; if (vwCellSt(V, i, b) !== 'od') return false;
+  }
+  return any;
+}
+function vwInner() {
   const V = state.vw, p = state.projects.find(x => String(x.id) === String(V.id)); if (!p) return '';
-  const nb = NB(p), ni = NI(p), rm = realMatrix(p), R = V.k === 'REALISER', S = V.k === 'RESTE';
+  const nb = NB(p), ni = NI(p), rm = realMatrix(p), R = V.k === 'REALISER', S = V.k === 'RESTE', K = V.k === 'CMD';
   const elN = new Array(ni).fill(0), elD = new Array(ni).fill(0), elV = new Array(ni).fill(0);
-  let allN = 0, allD = 0, rows = '';
+  let allN = 0, allD = 0, allO = 0, rows = '';
   for (let b = 0; b < nb; b++) {
-    let bn = 0, bd = 0, cells = '';
+    let bn = 0, bd = 0, bo = 0, cells = '';
     for (let i = 0; i < ni; i++) {
-      const need = bTot(p, p.blocs[b], i), d = rm[b][i];
-      bn += need; bd += d; elN[i] += need; elD[i] += d; elV[i] += R ? d : S ? r2(need - d) : need;
-      if (S) { const rs = r2(need - d); cells += `<td class="c ${need <= 0 ? 'z' : rs < 0 ? 'over' : rs === 0 ? 'ok' : ''}">${need > 0 ? rs : '–'}</td>`; }
-      else if (R) cells += `<td class="c ${need > 0 && d >= need ? 'ok' : d > 0 ? 'part' : 'z'}">${d > 0 ? d : '–'}${need > 0 ? `<small>/ ${r2(need)}</small>` : ''}</td>`;
-      else cells += `<td class="c ${need > 0 ? '' : 'z'}">${need > 0 ? r2(need) : '–'}</td>`;
+      const need = bTot(p, p.blocs[b], i), d = rm[b][i], r = vwOrd(V, i, b), od = r ? (r.ordered || 0) : 0, dr = vwDraft(V, i, b);
+      bn += need; bd += d; bo += od; elN[i] += need; elD[i] += d; elV[i] += R ? d : S ? r2(need - d) : K ? od : need;
+      let k, v;
+      if (S) { const rs = r2(need - d); k = need <= 0 ? 'z' : rs < 0 ? 'over' : rs === 0 ? 'ok' : ''; v = need > 0 ? rs : '–'; }
+      else if (R) { k = need > 0 && d >= need ? 'ok' : d > 0 ? 'part' : 'z'; v = (d > 0 ? d : '–') + (need > 0 ? `<small>/ ${r2(need)}</small>` : ''); }
+      else if (K) { k = need > 0 ? '' : 'z'; v = need > 0 ? `${od}<small>/ ${r2(need)}</small>` : '–'; }
+      else { k = need > 0 ? '' : 'z'; v = need > 0 ? r2(need) : '–'; }
+      const o = vwCellSt(V, i, b);
+      if (o && need > 0 && k !== 'ok' && k !== 'over') k = o;
+      cells += `<td class="c ${k}">${v}${dr ? `<span class="dr" dir="ltr">+${dr}</span>` : ''}</td>`;
     }
-    allN += bn; allD += bd;
+    allN += bn; allD += bd; allO += bo;
     const pct = bn > 0 ? Math.min(100, Math.round(bd / bn * 100)) : 0;
-    const tot = S ? `<td class="tt">${r2(bn - bd)}</td>` : R ? `<td class="tt">${r2(bd)} <small style="font-weight:600;color:var(--muted)">/ ${r2(bn)}</small><div class="pb"><i style="width:${pct}%"></i></div></td>` : `<td class="tt">${r2(bn)}</td>`;
-    rows += `<tr><td><b>BLOC ${b + 1}</b></td>${cells}${tot}</tr>`;
+    const tot = S ? `<td class="tt">${r2(bn - bd)}</td>`
+      : R ? `<td class="tt">${r2(bd)} <small style="font-weight:600;color:var(--muted)">/ ${r2(bn)}</small><div class="pb"><i style="width:${pct}%"></i></div></td>`
+      : K ? `<td class="tt">${r2(bo)} <small style="font-weight:600;color:var(--muted)">/ ${r2(bn)}</small></td>`
+      : `<td class="tt">${r2(bn)}</td>`;
+    rows += `<tr class="${vwBlocDone(V, b, ni) ? 'bd' : ''}"><td><b>BLOC ${b + 1}</b></td>${cells}${tot}</tr>`;
   }
   const gp = allN > 0 ? Math.min(100, Math.round(allD / allN * 100)) : 0;
   const head = Array.from({length: ni}, (_, i) => {
@@ -3681,25 +3766,79 @@ function vwHTML() {
     const th = img ? `<button type="button" class="th" data-act="vwzoom" data-i="${i}" title="${esc(p.items[i])}"><img alt="" src="${esc(img)}"></button>` : `<span class="th no" title="${t('vwNoImg')}">▣</span>`;
     return `<th class="eh"><div class="el2">${th}<div class="en" dir="auto">${elLabel(p, i)}</div></div></th>`;
   }).join('');
-  const foot = elV.map((v, i) => R ? `<td>${r2(v)} <small style="font-weight:600;opacity:.7">/ ${r2(elN[i])}</small></td>` : `<td>${r2(v)}</td>`).join('');
+  const foot = elV.map((v, i) => R || K ? `<td>${r2(v)} <small style="font-weight:600;opacity:.7">/ ${r2(elN[i])}</small></td>` : `<td>${r2(v)}</td>`).join('');
   const fN = allN, fD = allD;
   const zi = V.zoom != null ? V.zoom : null;
   const zoom = zi != null && V.imgs[vwKey((p.pics || [])[zi])] ? `<div class="vwzoom" data-act="vwzoomx"><div class="im"><img alt="" src="${esc(V.imgs[vwKey(p.pics[zi])])}"></div><div class="cap" dir="auto">${esc(p.items[zi])}${p.dims && p.dims[zi] ? ' · ' + esc(dimTxt(p.dims[zi])) : ''}</div></div>` : '';
-  return `<div class="modal vwm" id="modalBg"><div class="box vwbox">
+  const tabs = [['PROPOSER', 'PROPOSER'], ['REALISER', 'REALISER'], ['RESTE', 'RESTE'], ['CMD', t('vwCmd')]];
+  return `<div class="box vwbox">
     <div class="vwh"><div class="vt" dir="auto">${esc(p.name)}<small>${t('vwBtn')}</small></div><span class="chip">${esc(p.code)}</span><button class="vwx" type="button" data-act="vwclose" aria-label="${t('close')}">×</button></div>
-    <div class="vwbar"><div class="vwtabs">${['PROPOSER', 'REALISER', 'RESTE'].map(k => `<button type="button" data-act="vwtab" data-k="${k}" class="${V.k === k ? 'on' : ''}">${k}</button>`).join('')}</div>
-      <div class="vwst"><div class="sc"><span>PROPOSER</span><b>${r2(fN)}</b></div><div class="sc g"><span>REALISER</span><b>${r2(fD)}</b></div><div class="sc rs"><span>RESTE</span><b>${r2(fN - fD)}</b></div><div class="sc"><span>${t('vwProg')}</span><b>${gp}%</b></div><button type="button" class="btn primary vwpdf" data-act="vwpdf">PDF</button></div></div>
+    <div class="vwbar"><div class="vwtabs">${tabs.map(([k, l]) => `<button type="button" data-act="vwtab" data-k="${k}" class="${V.k === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="vwst"><div class="sc"><span>PROPOSER</span><b>${r2(fN)}</b></div><div class="sc g"><span>REALISER</span><b>${r2(fD)}</b></div><div class="sc rs"><span>RESTE</span><b>${r2(fN - fD)}</b></div><div class="sc"><span>${t('vwCmd')}</span><b style="color:#c2410c">${V.rem ? r2(allO) : '…'}</b></div><div class="sc"><span>${t('vwProg')}</span><b>${gp}%</b></div>${K ? '' : '<button type="button" class="btn primary vwpdf" data-act="vwpdf">PDF</button>'}</div></div>
+    <div class="vwlg lgd"><span><i class="dn"></i>${t('lgDone')}</span><span><i class="pt"></i>${t('lgPart')}</span><span><i class="dr"></i>${t('lgDraft')}</span><span><i class="bd"></i>${t('lgBDone')}</span></div>
     <div class="vwbody"><table class="vwt vwt2"><thead><tr><th>BLOC</th>${head}<th>${t('cTot')}</th></tr></thead><tbody>${rows}</tbody>
-      <tfoot><tr><td>${t('grandT')}</td>${foot}<td>${r2(S ? fN - fD : R ? fD : fN)}</td></tr></tfoot></table></div>
-    ${zoom}</div></div>`;
+      <tfoot><tr><td>${t('grandT')}</td>${foot}<td>${r2(S ? fN - fD : R ? fD : K ? allO : fN)}</td></tr></tfoot></table></div>
+    ${zoom}</div>`;
+}
+function vwHTML() { return `<div class="modal vwm" id="modalBg">${vwInner()}</div>`; }
+
+/* ---------- fenêtre d'aperçu séparée, placée à côté de l'application (main.js la range à droite) ---------- */
+function vwSetup(w) {
+  const d = w.document;
+  if (d.getElementById('vwroot')) return d;
+  d.open();
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>TEKYA</title></head><body class="vwwin"><div id="vwroot"></div></body></html>');
+  d.close();
+  document.querySelectorAll('style, link[rel=stylesheet]').forEach(x => d.head.appendChild(d.importNode(x, true)));
+  d.addEventListener('click', vwWinClick);
+  d.addEventListener('keydown', e => { if (e.key === 'Escape' && state.vw && state.vw.zoom != null) { state.vw.zoom = null; renderModal(); } });
+  return d;
+}
+function vwWin() {
+  let w = null;
+  try { w = window.open('', 'tekya_vw', 'width=900,height=800'); } catch (e) { return null; }
+  if (!w) return null;
+  try { vwSetup(w); } catch (e) { try { w.close(); } catch (x) {} return null; }
+  /* fenêtre fermée par l'utilisateur : on oublie l'aperçu */
+  const tm = setInterval(() => { if (w.closed) { clearInterval(tm); if (state.vw && state.vw.win === w) state.vw = null; } }, 800);
+  return w;
+}
+function vwPaint(V) {
+  let d; try { d = vwSetup(V.win); } catch (e) { return; }
+  const root = d.getElementById('vwroot'); if (!root) return;
+  const bd = d.querySelector('.vwbody'), y = bd ? bd.scrollTop : 0, x = bd ? bd.scrollLeft : 0;
+  d.documentElement.lang = document.documentElement.lang || state.lang;
+  d.documentElement.dir = document.documentElement.dir || (state.lang === 'ar' ? 'rtl' : 'ltr');
+  root.innerHTML = vwInner();
+  const p = state.projects.find(o => String(o.id) === String(V.id));
+  d.title = (p ? p.code + ' — ' : '') + t('vwBtn');
+  const b2 = d.querySelector('.vwbody'); if (b2) { b2.scrollTop = y; b2.scrollLeft = x; }
+}
+function vwWinClick(e) {
+  const el = e.target.closest('[data-act]'), V = state.vw; if (!el || !V) return;
+  switch (el.dataset.act) {
+    case 'vwclose': { const w = V.win; state.vw = null; try { w.close(); } catch (x) {} break; }
+    case 'vwtab': V.k = el.dataset.k; renderModal(); break;
+    case 'vwpdf': vwPdf(); break;
+    case 'vwzoom': V.zoom = +el.dataset.i; renderModal(); break;
+    case 'vwzoomx': V.zoom = null; renderModal(); break;
+  }
+}
+function vwOpen(p0) {
+  const old = state.vw, same = old && String(old.id) === String(p0.id);
+  const V = state.vw = {id:p0.id, k:(old && old.k) || 'PROPOSER', imgs:same ? old.imgs : {}, zoom:null, rem:same ? old.rem : null, win:null};
+  if (old && old.win && !old.win.closed) { V.win = old.win; try { V.win.focus(); } catch (e) {} }
+  else V.win = vwWin();          /* null (navigateur sans fenêtres) : l'ancien plein écran sert de secours */
+  renderModal(); vwLoadImgs(V, p0); vwLoadRem(V);
+  setTimeout(() => { if (state.vw === V && V.win) renderModal(); }, 400);
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && state.vw) { if (state.vw.zoom != null) state.vw.zoom = null; else state.vw = null; renderModal(); }
+  if (e.key === 'Escape' && state.vw && !state.vw.win) { if (state.vw.zoom != null) state.vw.zoom = null; else state.vw = null; renderModal(); }
 });
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
-  if (e.target.id === 'modalBg') { if (state.sm) { spCancel_(); return; } if (state.vw) { state.vw = null; renderModal(); return; } state.pm = null; renderModal(); return; }
+  if (e.target.id === 'modalBg') { if (state.sm) { spCancel_(); return; } if (state.vw && !state.vw.win) { state.vw = null; renderModal(); return; } state.pm = null; renderModal(); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, p = state.p;
   switch (a) {
@@ -3740,10 +3879,10 @@ document.addEventListener('click', e => {
     case 'cmd':
       state.rid = el.dataset.id; { const C = state.cm = {d:todayISO(), qb:{}, rem:null, loading:true}; state.view = 'cmd'; render(); window.scrollTo({top:0}); cmdLoad(C, state.rid); }
       break;
-    case 'cmdfill': cmdFill(+el.dataset.i); break;
+    case 'cmdshow': if (state.cm) { state.cm.showDone = !state.cm.showDone; render(); } break;
     case 'vw': {
       const p0 = state.projects.find(x => String(x.id) === String(el.dataset.id)); if (!p0) break;
-      const V = state.vw = {id:p0.id, k:'PROPOSER', imgs:{}, zoom:null}; renderModal(); vwLoadImgs(V, p0); break;
+      vwOpen(p0); break;
     }
     case 'vwclose': state.vw = null; renderModal(); break;
     case 'vwpdf': vwPdf(); break;
@@ -3964,6 +4103,7 @@ window.__wm = {state, bTot, iTot, grandQty, mTot, refresh, render,
   lock() {
     if (state.view === 'login') return;
     const t = document.getElementById('term'); if (t) t.remove();
+    if (state.vw && state.vw.win) { try { state.vw.win.close(); } catch (e) {} }
     state.pm = null; state.sm = null; state.vw = null; state.cm = null;
     const m = document.getElementById('modal'); if (m) m.innerHTML = '';
     state.view = 'login'; render(); window.scrollTo({top:0});
