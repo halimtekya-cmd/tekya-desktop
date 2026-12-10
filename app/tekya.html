@@ -2090,7 +2090,7 @@ const I18N = {
     delConfirm:'حذف هذا المشروع نهائياً مع ورقته في Google Sheet؟', leaveConfirm:'لديك تغييرات غير محفوظة. هل تريد المغادرة؟',
     loading:'جارٍ التحميل…', saving:'جارٍ الحفظ…', loadErr:'تعذّر تحميل المشاريع', saveErr:'تعذّر الحفظ', delErr:'تعذّر الحذف',
     s1:'المشروع', s2:'العمارات والعناصر', s3:'تفاصيل العمارات', s4:'المواد والإدخال',
-    s1t:'معلومات المشروع', s1sub:'أدخل اسم المشروع وكوده.', pName:'اسم المشروع', pCode:'كود المشروع',
+    s1t:'معلومات المشروع', s1sub:'أدخل اسم المشروع وكوده.', pName:'اسم المشروع', pCode:'كود المشروع', pLoc:'الموقع (انسخ هنا رابط أو كود Google Maps)',
     s2t:'العمارات والعناصر', s2sub:'حدد عدد العمارات وعدد أنواع الأبواب والنوافذ (العناصر).',
     blocCount:'عدد العمارات (Bloc)', itemCount:'عدد العناصر',
     itemHint:'العنصر = باب أو نافذة بمقاس واحد واتجاه فتح واحد. إذا وُجد نفس النوع والمقاس يفتح يميناً ويساراً فسجّلهما كعنصرين منفصلين.',
@@ -2150,7 +2150,7 @@ elemBtn:'ELEMENT', elT:'العناصر', elSub:'اضغط على عنصر لعر�
     delConfirm:'Supprimer définitivement ce projet et sa feuille Google Sheet ?', leaveConfirm:'Des modifications ne sont pas enregistrées. Quitter ?',
     loading:'Chargement…', saving:'Enregistrement…', loadErr:'Impossible de charger les projets', saveErr:"Échec de l'enregistrement", delErr:'Échec de la suppression',
     s1:'Projet', s2:'Blocs & éléments', s3:'Détail des blocs', s4:'Matériaux & saisie',
-    s1t:'Informations du projet', s1sub:'Saisissez le nom et le code du projet.', pName:'Nom du projet', pCode:'Code du projet',
+    s1t:'Informations du projet', s1sub:'Saisissez le nom et le code du projet.', pName:'Nom du projet', pCode:'Code du projet', pLoc:'Localisation (collez le lien / code Google Maps)',
     s2t:'Blocs et éléments', s2sub:'Indiquez le nombre de blocs et le nombre de types de portes et fenêtres (éléments).',
     blocCount:'Nombre de blocs', itemCount:"Nombre d'éléments",
     itemHint:"Un élément = une porte ou fenêtre d'une seule dimension et d'un seul sens d'ouverture. Si le même type et la même dimension existent en ouverture gauche et droite, saisissez-les comme deux éléments distincts.",
@@ -2355,7 +2355,7 @@ const NB = p => toInt(p.blocCount);
 const NI = p => toInt(p.itemCount);
 const NT = p => Math.max(1, Math.min(9, toInt(p.typeCount)));
 function newProject() {
-  return {id:uid(), name:'', code:'', blocCount:'', itemCount:'', typeCount:'', items:[], dims:[], pics:[], tpls:[{normal:[], underc:[]}], blocs:[], mats:[], log:[], tr:[], ad:[], createdAt:Date.now(), updatedAt:Date.now()};
+  return {id:uid(), name:'', code:'', loc:'', blocCount:'', itemCount:'', typeCount:'', items:[], dims:[], pics:[], tpls:[{normal:[], underc:[]}], blocs:[], mats:[], log:[], tr:[], ad:[], createdAt:Date.now(), updatedAt:Date.now()};
 }
 function fit(arr, n, mk) { const a = (arr || []).slice(0, n); while (a.length < n) a.push(mk()); return a; }
 /* sync: grows arrays to match counts. Only trims when shrink=true (on save), so typing "10"→"1"→"15" never loses data. */
@@ -2667,6 +2667,7 @@ function step1() {
     <div class="grid2">
       <label class="field"><span>${t('pName')}</span><input class="inp" dir="auto" data-f="name" value="${esc(p.name)}" autocomplete="off"></label>
       <label class="field"><span>${t('pCode')}</span><input class="inp" dir="auto" data-f="code" value="${esc(p.code)}" autocomplete="off"></label>
+      <label class="field" style="grid-column:1/-1"><span>${t('pLoc')}</span><input class="inp" dir="auto" data-f="loc" value="${esc(p.loc || '')}" placeholder="https://maps.app.goo.gl/..." autocomplete="off"></label>
     </div></section>${navHTML(1)}`;
 }
 
@@ -3859,6 +3860,7 @@ app.addEventListener('input', e => {
   switch (f) {
     case 'name': p.name = v; break;
     case 'code': p.code = v; break;
+    case 'loc': p.loc = v.trim(); break;
     case 'blocCount': p.blocCount = v; sync(p, false); break;
     case 'typeCount': p.typeCount = v; sync(p, false); break;
     case 'btype': p.blocs[+el.dataset.b].type = parseInt(v, 10) || 0; updateGrid(); break;
