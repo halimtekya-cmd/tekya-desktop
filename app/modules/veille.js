@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (window.__veille) return;
-  const DELAY = 90 * 1000;          /* inactivité avant la veille (90 s) */
+  const DELAY = 15 * 60 * 1000;      /* inactivité avant la veille (15 min) */
   let timer = null, box = null, raf = 0, shownAt = 0;
 
   const st = document.createElement('style');
